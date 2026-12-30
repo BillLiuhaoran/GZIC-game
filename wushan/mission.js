@@ -4,61 +4,69 @@
   const $=id=>document.getElementById(id);
   const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
   const pad=n=>String(n).padStart(2,'0');
-  const names=['南门','林荫道','中山像','一号楼','百步梯','梯顶广场 · 十二号楼','西南运动场',
-    '金银岛桥 · 湖中亭','红楼庭院','东湖','校训石 · 励吾楼','北上林道','北湖','北区运动场'];
-  function setup(campaign){
+  const title='最后一班接驳';
+  function svg(tag,attrs){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+    return node;
+  }
+  function setup(){
     document.body.classList.add('campaign');
     $('wave').hidden=$('layout-link').hidden=$('restart').hidden=true;
     $('mission').hidden=$('checkpoint').hidden=false;
-    $('resume-game').firstChild.textContent='继续战役 ';
-    $('return').firstChild.textContent='继续战役 ';
-    $('pause-map').firstChild.textContent='路线地图 ';
-    $('map-title').textContent='五山校区 / 战役路线';
-    document.querySelector('.destinations h2').textContent='任务进度';
+    $('resume-game').firstChild.textContent='继续主线 ';
+    $('return').firstChild.textContent='继续主线 ';
+    $('pause-map').firstChild.textContent='地图与便笺 ';
+    $('map-open').lastChild.textContent=' 地图与便笺';
+    $('map-title').textContent=title;
+    $('place').querySelector('small').textContent='主线 / STORY';
+    set('loc',title);
+    document.querySelector('.destinations h2').textContent='接驳记录';
     document.querySelectorAll('.destinations aside span').forEach(node=>{
       if(node.textContent.includes('Home')||node.textContent.includes('纯净视野'))node.hidden=true;
     });
-    $('layout-info').textContent='绿色方块提供弹药和三种恢复道具 · 沿途无需清场';
-    document.querySelector('.entry-kicker').textContent='线性战役 · 北区撤离';
-    $('spots').replaceChildren(...names.map((name,i)=>{
-      const e=document.createElement('div');e.id='stage-'+(i+1);
-      e.innerHTML='<b>'+pad(i+1)+'</b>'+name+([0,5,6,7,8,10,11,13].includes(i)?'<small>补给</small>':'');
-      return e;
-    }));
-    const ns='http://www.w3.org/2000/svg',layer=document.createElementNS(ns,'svg');
-    layer.id='route-map';layer.setAttribute('viewBox','0 0 1800 2800');
-    const path=CampusLine.points.map(([x,y])=>[1100+x,2300-y]).join(' ');
-    layer.innerHTML='<polyline points="'+path+'" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>'+
-      '<polyline points="'+path+'" fill="none" stroke="#d24b20" stroke-width="4" stroke-linejoin="round"/>';
-    for(const {point:[x,y]} of campaign.stations){
-      const mark=document.createElementNS(ns,'rect');
-      mark.setAttribute('x',1090+x);mark.setAttribute('y',2290-y);
-      mark.setAttribute('width',20);mark.setAttribute('height',20);
-      mark.setAttribute('fill','#08735b');mark.setAttribute('stroke','white');mark.setAttribute('stroke-width',3);
-      layer.append(mark);
-    }
-    const aim=document.createElementNS(ns,'circle');aim.id='route-target';
-    for(const [k,v] of Object.entries({r:14,fill:'#ffb62f',stroke:'#812f0a','stroke-width':5}))aim.setAttribute(k,v);
-    layer.append(aim);$('map-layer').insertBefore(layer,$('pin'));
+    $('layout-info').textContent='橙圈为当前目标，绿方块为补给站。对准物品或设施按 E 互动。';
+    document.querySelector('.entry-kicker').textContent='主线 · '+title;
+    $('spots').replaceChildren();
+    $('map-layer').insertBefore(svg('svg',{id:'route-map',viewBox:'0 0 1800 2800'}),$('pin'));
   }
   function map(campaign){
-    const {stage}=campaign,[x,y]=Campaign.at(stage.s);
-    $('route-target').setAttribute('cx',1100+x);
-    $('route-target').setAttribute('cy',2300-y);
-    for(let i=1;i<=14;i++)$('stage-'+i).className=i<stage.id?'done':i===stage.id?'current':'';
-    const row=$('stage-'+stage.id);
-    $('spots').scrollTop=row.offsetTop-$('spots').clientHeight/2;
+    if(campaign.phase==='complete')return;
+    const {index,stage,goal,path,stations}=campaign;
+    const layer=$('route-map'),[x,y]=goal.point;
+    // Reveal only the current leg. An unread note can contain the next clue.
+    const points=path.map(([a,b])=>[1100+a,2300-b]).join(' ');
+    layer.replaceChildren(svg('polyline',{points,stroke:'#fff','stroke-width':6}),
+      svg('polyline',{points,stroke:'#d24b20','stroke-width':3}));
+    for(const {point:[a,b],s} of stations){
+      if(s>stage.s)continue;
+      layer.append(svg('rect',{x:1090+a,y:2290-b,width:20,height:20,fill:'#08735b',stroke:'white','stroke-width':3}));
+    }
+    layer.append(svg('circle',{id:'route-target',cx:1100+x,cy:2300-y,r:17,fill:'#ffb62f',stroke:'#812f0a','stroke-width':4}));
+
+    const log=$('spots');
+    log.replaceChildren();
+    for(let i=index;i>=0;i--){
+      const entry=Campaign.stages[i],current=i===index;
+      const row=document.createElement('div'),label=document.createElement('b'),text=document.createElement('p');
+      row.className=current?'current':'done';
+      label.textContent=pad(i+1)+'  /  '+entry.name;
+      text.textContent=current?entry.info:entry.note;
+      row.append(label,text);log.append(row);
+    }
+    log.scrollTop=0;
   }
   function update(campaign,player,yaw){
+    if(campaign.phase==='complete')return;
     const {target,info,name,distance}=campaign.objective(player);
     const angle=Math.atan2(target[0]-player.x,target[1]-player.y)-yaw;
     $('bearing').firstElementChild.style.transform='rotate('+angle+'rad)';
     $('mission').dataset.state=campaign.phase;
-    set('chapter',pad(campaign.progress<34?1:campaign.stage.id)+'/14');
+    const count=Campaign.stages.length;
+    set('chapter',pad(campaign.index+1)+'/'+pad(count));
     set('destination',name);set('objective',info);
     set('meters',distance===null?'':Math.ceil(distance)+' m');
-    $('advance').style.transform='scaleX('+Math.min(1,campaign.progress/Campaign.total)+')';
-    if(campaign.finale)set('loc','北区运动场');
+    $('advance').style.transform='scaleX('+campaign.index/count+')';
   }
   globalThis.MissionUI={setup,map,update};
 })();

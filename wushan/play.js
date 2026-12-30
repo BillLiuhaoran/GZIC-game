@@ -182,7 +182,7 @@ let blocked;
     MissionUI.setup(campaign);
     const [x,y]=Campaign.at(0);
     player.reset(x,y);yaw=0;pitch=-.255;
-    message('南门安全区　·　按 E 整备，M 查看路线',3200);
+    message('接驳广播　「最后一班接驳即将……」　信号中断',5200);
   }
   function retryCheckpoint(){
     clearInputs();fields.clear();effects.clear();supplies.stow();
@@ -197,7 +197,7 @@ let blocked;
   function finishCampaign(){
     paused=true;clearInputs();unlock();
     const t=Math.floor(campaign.elapsed);
-    $('result').textContent='14 / 14 节点　·　清除 '+campaign.kills+' 只　·　'+Math.floor(t/60)+' 分 '+t%60+' 秒';
+    $('result').textContent='末班接驳已发车　·　清除 '+campaign.kills+' 只　·　'+Math.floor(t/60)+' 分 '+t%60+' 秒';
     showMenu('complete');
   }
   function visit(index){
@@ -329,6 +329,7 @@ let blocked;
     vitals();
   }
   function nearest(){
+    if(campaign)return;
     let d = 128, text = '五山';
     for (const p of landmarks) {
       const dist = Math.hypot(player.x-p[2],player.y-p[3]);
@@ -421,7 +422,9 @@ let blocked;
     return wave.pick(eye,dir,surface?.distance)||surface;
   }
   function groundItems(){
-    return gear.drops.concat(supplies.drops,depots);
+    const items=gear.drops.concat(supplies.drops,depots);
+    if(campaign)items.push(campaign.goal);
+    return items;
   }
   function discard(){
     if(hidden||paused||!propShown||gear.busy||supplies.consuming||guarding||swingItem)return;
@@ -447,20 +450,21 @@ let blocked;
     message('已放下 '+name+'　·　对准按 E 拾回',1050);
   }
   function target(){
-    if(gear.busy||hidden||!propShown||paused||gear.held||supplies.consuming||guarding||swingItem||throwAim)return null;
+    if(gear.busy||hidden||paused||gear.held||supplies.consuming||guarding||swingItem||throwAim)return null;
     const eye=[player.x,player.y,player.eyeZ],dir=direction();
-    if(campaign?.interactable(player))return campaign.signal;
-    return findDrop(supplies.held?supplies.drops.concat(depots):groundItems(),eye,dir,()=>sceneTarget(eye,dir));
+    return findDrop(groundItems(),eye,dir,()=>sceneTarget(eye,dir));
   }
   function interact(){
+    // A changed target must get its own prompt, never reuse a stale press.
     const drop=target();
-    if(!drop)return;
+    if(!drop || drop!==focused || $('interact').disabled)return;
     audio.unlock();
-    if(drop.signal){
-      campaign.useSignal(player,yaw,pitch);
-      focused=undefined;dirty=true;
+    if(drop.story){
+      const note=campaign.use(drop,player);
+      if(!note)return;
+      focused=undefined;dirty=true;$('interact').hidden=true;
       if(campaign.phase==='complete')finishCampaign();
-      else message('信号台已启动　·　守住运动场',1900);
+      else message(note,6200);
       return;
     }
     if(drop.depot){
@@ -478,6 +482,7 @@ let blocked;
       return;
     }
     if(gear.pickup(drop)){
+      supplies.stow();
       $('prompt').classList.add('invisible');
       dirty=true;cells();
     }
@@ -582,7 +587,7 @@ let blocked;
     const p=next.item.profile;
     button.style.setProperty('--accent',p.color);
     const replace=gear.current && (!(next.restock||next.autoStow) || gear.slots[1-gear.index]);
-    button.querySelector('span').textContent=next.signal?(campaign.phase==='extract'?'发送撤离信号':'启动信号台 · 三波决战'):next.depot?'弹药补给 · 补满全部装备':next.supply?
+    button.querySelector('span').textContent=next.story?p.name:next.depot?'弹药补给 · 补满全部装备':next.supply?
       (full?p.name+' · 已满 1/1':'收取 '+p.name+' · '+p.category):
       (replace?'替换为 ':'拾取 ')+p.name+'  '+p.model;
   }
@@ -777,7 +782,7 @@ let blocked;
       if(code==='KeyR') replenish();
       if(code==='KeyQ') change();
       if(code==='Digit1'||code==='Digit2') change(code==='Digit1'?0:1);
-      if(code==='KeyE') interact();
+      if(code==='KeyE')interact();
       if(code==='KeyF') zoom();
       if(code==='KeyG') discard();
       if(code==='KeyP') toggleWave();

@@ -1,36 +1,33 @@
-// Route distances follow the approved centreline, including its bends.
+// Only an explicit interaction advances the story. CampusLine supplies walkable
+// geometry for directions, never triggers, enemy gates or invisible walls.
 (() => {
   'use strict';
-  const {points,distance:d}=CampusLine;
+  const {points}=CampusLine;
   const stages=[
-    [1,'南门',0,[]],
-    [2,'林荫道 · 树下单车',d.bike,[4]],
-    [3,'中山像',d.zhongshan,[6]],
-    [4,'一号楼',d.hall,[5,6],12],
-    [5,'百步梯',d.steps,[6]],
-    [6,'梯顶广场 · 十二号楼',d.twelve,[8,8]],
-    [7,'西南运动场',d.field,[10,8]],
-    [8,'金银岛桥 · 湖中亭',d.arch,[6,8]],
-    [9,'红楼庭院',d.court,[8,10]],
-    [10,'东湖南岸',d.lake,[6]],
-    [10,'东湖东端',d.lake+276,[6]],
-    [11,'校训石 · 励吾楼',d.mottoname,[10,10]],
-    [12,'北上林道 A',d.link+65,[8]],
-    [12,'北上林道 B',d.road+173,[8]],
-    [12,'北上林道 C',d.north-343,[8]],
-    [13,'北湖',d.north,[8]],
-    [14,'北区运动场 · 场边整备',d.arrival,[]],
-    [14,'北区运动场 · 信号台',d.finish,[12,16,20]]
-  ].map(([id,name,s,waves,rest=15])=>({id,name,s,waves,rest}));
-  const last=stages.length-1;
+    {type:'memo',s:0,name:'断讯的收音机',action:'拾取并阅读接驳便笺',
+      info:'广播中断了。检查前方亮着黄灯的收音机',
+      note:'便笺背面写着「末班车还在等。发射台烧了，先去雾灯架拿橙色电芯，再去弦月台取线圈。」'},
+    {type:'fuse',s:143,name:'雾灯架 · 备用电芯',action:'取下橙色电芯',
+      info:'广播缺电。找到橙色电芯，给终端供电',
+      note:'电芯仍有余电。盒盖上贴着「天线已拆，备用线圈挂在弦月台的蓝灯下」。'},
+    {type:'coil',s:372,name:'弦月台 · 天线线圈',action:'收好天线线圈',
+      info:'找蓝灯下的线圈，让广播重新发出信号',
+      note:'两件备件已齐。线圈标签指向坡上另一侧的回声终端，装好就能收到末班车停靠点。'},
+    {type:'terminal',s:812,name:'回声终端',action:'装入两件备件并接通广播',
+      info:'电芯、线圈已齐。修复广播，查收接驳通知',
+      note:'终端回执「末班接驳停靠星帆站。请到黄色候车标柱前确认登车，车辆将立即发车。」'},
+    {type:'shuttle',s:1188,name:'星帆站 · 末班接驳',action:'确认登车撤离',
+      info:'末班车正在等你。到黄色候车标柱前确认撤离',
+      note:'已登车。'}
+  ];
   const cumulative=[0];
   for(let i=1;i<points.length;i++){
     cumulative.push(cumulative[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
   }
-  const total=cumulative.at(-1);
+  const total=stages.at(-1).s;
   function at(s){
     if(s<=0)return points[0];
-    if(s>=total)return points.at(-1);
+    if(s>=cumulative.at(-1))return points.at(-1);
     let a=0,b=points.length-1;
     while(b-a>1){
       const m=(a+b)>>1;
@@ -43,10 +40,9 @@
     const [x,y]=at(s-r),[a,b]=at(s+r);
     return Math.atan2(a-x,b-y);
   }
-  const samples=Array.from({length:Math.ceil(total)+1},(_,i)=>at(i));
-  const end=points.at(-1);
+  const samples=Array.from({length:Math.ceil(cumulative.at(-1))+1},(_,i)=>at(i));
   const district=(x,y)=>Math.floor(x/12)*4096+Math.floor(y/12);
-  const ammo=[0,d.twelve+17,d.field+15,d.arch+12,d.court+16,d.tower+12,d.road,d.arrival];
+  const ammo=[0,250,584,783,1004,1170];
   // Mouths of side streets in the north-up planning atlas. Bearing faces
   // into the unused branch, clockwise from north, not along the main road.
   const forks=[
@@ -88,34 +84,50 @@
       this.routeProps=[];
       this.stations=[];
       this.elapsed=0;
-      this.viewYaw=this.pitch=0;
-      this.checkpoint={s:0,index:1,kills:0,survivors:[]};
-      this.restart();
+
+      this.checkpoint={index:0,kills:0};
       this.buildRoad();
+      this.goals=stages.map(({type,s,action},i)=>{
+        const [x,y]=i?at(s):[points[0][0],points[0][1]+3.12];
+        return {story:true,item:{type,profile:{name:action,color:'#ffda72'}},
+          point:[x,y,this.floor(x,y)-1.84+1.05],angle:i?heading(s):0,
+          size:i<3?[.45,.45,.45]:[.52,.52,.78]};
+      });
+      this.restart();
     }
     get kills(){return this.wave.defeated;}
     get stage(){return stages[this.index];}
-    get finale(){return this.index===last;}
-    get engaged(){return this.phase==='fight'||this.phase==='rest';}
+    get goal(){return this.goals[this.index];}
+    get path(){
+      if(!this.index)return [at(0),this.goal.point.slice(0,2)];
+      return samples.slice(stages[this.index-1].s,this.stage.s+1);
+    }
     restart(){
       this.wave.clear();
-      this.progress=this.checkpoint.s;
       this.index=this.checkpoint.index;
       this.wave.level='normal';
       this.wave.defeated=this.checkpoint.kills;
-      for(const {x,y,hp,look} of this.checkpoint.survivors){
-        this.wave.add(x,y,look);
-        this.wave.actors.at(-1).hp=hp;
+      this.phase='search';
+      this.progress=this.index?stages[this.index-1].s:0;
+      return [...at(this.progress),this.progress?heading(this.progress):0];
+    }
+    use(drop,player){
+      if(this.phase!=='search'||drop!==this.goal)return;
+      const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
+      if(d>5.5||!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d))return;
+      const note=this.stage.note;
+      if(this.index===stages.length-1){
+        this.phase='complete';
+      }else{
+        // Collected parts live in this monotonic journal, outside disposable slots.
+        this.index++;
+        this.checkpoint={index:this.index,kills:this.kills};
       }
-      this.queue=[];
-      this.regroup=0;
-      this.phase=this.finale?'ready':'walk';
-      this.round=this.timer=this.outstanding=0;
-      return [...at(this.progress),heading(this.progress)];
+      return note;
     }
     // Project onto the current leg only for navigation. It never limits motion.
     nearest(x,y){
-      const lo=stages[this.index-1].s,hi=this.stage.s;
+      const lo=stages[Math.max(0,this.index-1)].s,hi=this.stage.s;
       let best=Infinity,s=lo;
       for(let i=lo;i<=hi;i++){
         const dx=x-samples[i][0],dy=y-samples[i][1],r=dx*dx+dy*dy;
@@ -197,9 +209,7 @@
     }
     buildRoad(){
       forks.forEach(([u,v,degrees],id)=>this.blockBranch(u,v,degrees,id));
-      for(const s of junctions)this.signAt(s);
-      this.signal={signal:true,item:{type:'signal',profile:{color:'#68f5de'}},point:[...end,this.floor(...end)-1.84],angle:0};
-      this.routeProps.push(this.signal);
+      for(const s of junctions)if(s<total)this.signAt(s);
     }
     placeStations(gate,ground){
       this.stations=[gate];
@@ -245,153 +255,19 @@
         }
       }
     }
-    // Use a conservative sector behind the player, even with a zoom lens.
-    behind(player,x,y){
-      const dx=x-player.x,dy=y-player.y,r=Math.hypot(dx,dy);
-      const along=dx*Math.sin(this.viewYaw)+dy*Math.cos(this.viewYaw);
-      if(along>=-.17*r)return false;
-      const dz=this.floor(x,y)-.94-(player.eyeZ??player.z);
-      return along*Math.cos(this.pitch)+dz*Math.sin(this.pitch)<.2*Math.hypot(r,dz);
-    }
-    spawn(player,count){
-      return this.wave.spawn(player,count,(x,y)=>this.behind(player,x,y));
-    }
-    beginRound(player){
-      this.phase='fight';
-      this.outstanding=this.stage.waves[this.round];
-      this.timer=0;
-      this.reinforce(player);
-    }
-    reinforce(player){
-      this.outstanding-=this.spawn(player,this.outstanding);
-      this.timer=1;
-    }
-    regroupOne(player,a){
-      return this.wave.spawn(player,1,(x,y)=>this.behind(player,x,y),a);
-    }
-    canRegroup(player,a){
-      if(!a.hp||a.lure?.life>0)return false;
-      const d=Math.hypot(a.x-player.x,a.y-player.y);
-      return d>=160 || (d>6 && this.behind(player,a.x,a.y));
-    }
-    recoverStragglers(dt,player){
-      // In the finale, bring surviving stragglers back without counting a kill.
-      this.regroup-=dt;
-      if(this.regroup>0)return;
-      this.regroup=.55;
-      for(const a of this.wave.actors){
-        if(!a.hp||a.lure?.life>0)continue;
-        const d=Math.hypot(player.x-a.x,player.y-a.y);
-        if(d<6 || (d<48 && this.wave.pathFree(a,player,d))){a.blockedTime=0;continue;}
-        a.blockedTime=(a.blockedTime||0)+.55;
-        if(d<48&&a.blockedTime<8)continue;
-        if(this.canRegroup(player,a)&&this.regroupOne(player,a))break;
-      }
-    }
-    interactable(player){
-      return (this.phase==='ready'||(this.phase==='extract'&&!this.wave.remaining&&!this.outstanding)) &&
-        Math.hypot(player.x-end[0],player.y-end[1])<4.5;
-    }
-    useSignal(player,yaw=this.viewYaw,pitch=this.pitch){
-      if(!this.interactable(player))return;
-      this.viewYaw=yaw;this.pitch=pitch;
-      if(this.phase==='extract')this.phase='complete';
-      else this.beginRound(player);
-    }
-    arrive(player){
-      // Only a real visit triggers a group. Detours may rejoin at a later node.
-      for(let i=this.index;i<last;i++){
-        const stage=stages[i],[x,y]=samples[stage.s];
-        if(Math.hypot(player.x-x,player.y-y)>24)continue;
-        this.saveProgress(i);
-        if(this.finale)return '场边整备区 · 补给后前往信号台';
-        stage.waves.forEach((count,j)=>this.queue.push({count,due:this.elapsed+j*stage.rest}));
-        return stage.name+'　·　有丧尸靠近，可继续前进';
-      }
-      // The stadium is also reachable from other directions now.
-      if(Math.hypot(player.x-end[0],player.y-end[1])<38){
-        this.saveProgress(last-1);
-        return '北区运动场 · 前往信号台';
-      }
-    }
-    saveProgress(i){
-      this.index=i+1;
-      if(this.finale){this.phase='ready';this.queue=[];}
-      this.checkpoint={index:this.index,s:stages[i].s,kills:this.kills,
-        survivors:this.wave.actors.filter(a=>a.hp).map(({x,y,hp,look})=>({x,y,hp,look}))};
-    }
-    roadside(player){
-      // A full active pool reuses distant living pursuers instead of accumulating
-      // an unlimited backlog. Failing to find a blind spot never blocks travel.
-      for(const group of this.queue){
-        if(this.elapsed<group.due)continue;
-        group.count-=this.spawn(player,group.count);
-        for(const a of this.wave.actors){
-          if(!group.count)break;
-          if(Math.hypot(a.x-player.x,a.y-player.y)>55&&this.canRegroup(player,a)&&this.regroupOne(player,a))group.count--;
-        }
-        group.until??=this.elapsed+5;
-        group.due=this.elapsed+.5;
-      }
-      this.queue=this.queue.filter(g=>g.count>0 && (g.until===undefined||this.elapsed<g.until));
-    }
-    tick(dt,player,yaw=0,pitch=0){
-      this.viewYaw=yaw;this.pitch=pitch;
+    tick(dt,player){
       this.elapsed+=dt;
       const loc=this.nearest(player.x,player.y);
       this.progress=loc.s;
-      this.offRoute=loc.r>35**2;
-      if(this.phase==='walk'){
-        const note=this.arrive(player);
-        if(this.queue.length)this.roadside(player);
-        return note;
-      }
-      if(this.phase==='rest'){
-        this.timer-=dt;
-        if(this.timer<=0){this.beginRound(player);return '第 '+(this.round+1)+' 波到达';}
-      }else if(this.phase==='fight'){
-        this.timer-=dt;
-        this.recoverStragglers(dt,player);
-        if(this.outstanding && this.timer<=0)this.reinforce(player);
-        if(this.wave.remaining||this.outstanding)return;
-        this.round++;
-        if(this.round<this.stage.waves.length){
-          this.timer=this.stage.rest;this.phase='rest';
-          return '本波清场　·　休整 '+this.timer+' 秒';
-        }
-        this.phase='extract';
-        return '场内已清空　·　返回信号台撤离';
-      }
+      this.offRoute=loc.r>14**2;
     }
     objective(player){
-      const {stage,phase,progress}=this;
-      let target=at(Math.min(stage.s,progress+13)),info='前往下一站',name=stage.name;
-      let distance=Math.max(0,stage.s-progress);
-      if(phase==='fight'){
-        let best=Infinity;
-        for(const a of this.wave.actors)if(a.hp){
-          const r=Math.hypot(a.x-player.x,a.y-player.y);
-          if(r<best){best=r;target=[a.x,a.y];}
-        }
-        distance=null;
-        info='第 '+(this.round+1)+' / '+stage.waves.length+' 波 · 剩余 '+(this.wave.remaining+this.outstanding)+' 只';
-        if(best>48)info+=' · 转身查看';
-      }else if(phase==='rest'){
-        info='下一波还有 '+Math.ceil(this.timer)+' 秒 · 箭头指向补给';distance=null;
-        target=this.stations.at(-1).point;
-      }else if(phase==='extract'||phase==='ready'){
-        info=phase==='extract'?'返回信号台 · E 撤离':'场边可补给 · E 启动决战';
-        target=end;distance=Math.hypot(end[0]-player.x,end[1]-player.y);
-      }else if(progress<34){name='南门 · 领取装备';info='下一站 林荫道';}
-      else if(this.offRoute||distance<=1){
-        target=at(stage.s);distance=Math.hypot(player.x-target[0],player.y-target[1]);
-        info='箭头指向下一站 · M 查看地图';
-      }
-      if(phase==='walk'||phase==='ready'){
-        const station=this.stations.find(u=>Math.hypot(u.point[0]-player.x,u.point[1]-player.y)<19);
-        if(station)info='弹药和恢复道具 · 对准按 E';
-      }
-      return {target,info,name,distance};
+      const {stage,goal,progress}=this;
+      const [x,y]=goal.point,d=Math.hypot(player.x-x,player.y-y);
+      const close=d<15 || stage.s-progress<8;
+      const target=close?[x,y]:at(Math.min(stage.s,progress+(this.offRoute?0:12)));
+      return {target,name:stage.name,info:d<=5.5?'对准亮灯处按 E · '+stage.action:stage.info,
+        distance:close?d:stage.s-progress+Math.hypot(player.x-at(progress)[0],player.y-at(progress)[1])};
     }
   }
   globalThis.Campaign=Campaign;

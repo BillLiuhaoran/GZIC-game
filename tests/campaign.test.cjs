@@ -36,7 +36,7 @@ function pos(s){
 
 test('junctions have layered barriers and directional signs, no ground arrows; supplies remain reachable',()=>{
   const {c,supplies}=setup();
-  assert.equal(c.stations.length,8);
+  assert.equal(c.stations.length,6);
   for(const {point:[x,y]} of c.stations){
     const nearby=supplies.drops.filter(a=>Math.hypot(a.point[0]-x,a.point[1]-y)<3&&!a.item.profile.throwable);
     assert.deepEqual(nearby.map(a=>a.item.type).sort(),['bun','milk','noodles']);
@@ -50,7 +50,7 @@ test('junctions have layered barriers and directional signs, no ground arrows; s
   }
   const props=c.routeProps.filter(a=>a.fork!==undefined);
   const signs=c.routeProps.filter(a=>a.junction!==undefined);
-  assert.equal(props.length+signs.length+1,c.routeProps.length);
+  assert.equal(props.length+signs.length,c.routeProps.length);
   const forks=new Set(props.map(o=>o.fork));
   assert(forks.size>=48);
   for(const id of forks){
@@ -63,7 +63,7 @@ test('junctions have layered barriers and directional signs, no ground arrows; s
     assert(!c.canMove(...o.point));
     assert(props.some(b=>b.fork===o.fork&&b!==o&&Math.hypot(o.point[0]-b.point[0],o.point[1]-b.point[1])<6));
   }
-  assert(signs.length>=40);
+  assert(signs.length>=8);
   assert.equal(new Set(signs.map(o=>o.item.type)).size,5);
   for(const o of signs){
     const [x,y]=o.point,[a,b]=Campaign.at(o.junction-22);
@@ -86,69 +86,18 @@ test('junctions have layered barriers and directional signs, no ground arrows; s
   assert(c.canMove(...Campaign.at(2000)));
 });
 
-test('proximity triggers once, advances with survivors and follows the current view for later groups',()=>{
-  const {c,wave}=setup();
-  const p=pos(CampusLine.distance.bike);
-  c.tick(.1,p,0);
-  assert.equal(wave.remaining,4);
-  assert(wave.actors.every(a=>a.y<p.y));
-  c.tick(.1,p,0);
-  assert.equal(wave.remaining,4);
-  const q=pos(CampusLine.distance.zhongshan);
-  assert(c.canMove(q.x,q.y));
-  c.tick(.1,q,Math.PI/2);
-  assert.equal(c.stage.id,4);
-  assert.equal(wave.remaining,10);
-  assert(wave.actors.slice(4).every(a=>a.x<q.x));
-  const r=pos(CampusLine.distance.hall);
-  c.tick(.1,r,Math.PI);
-  assert.equal(wave.remaining,15);
-  assert(wave.actors.slice(10).every(a=>a.y>r.y));
-  c.tick(12.1,r,-Math.PI/2);
-  assert.equal(wave.remaining,21);
-  assert(wave.actors.slice(15).every(a=>a.x>r.x));
-  assert.equal(c.kills,0);
-});
-
-test('run past every encounter, keep survivors through retry and require final clear',()=>{
-  const {c,wave}=setup();
-  for(const stage of Campaign.stages.slice(1,-1)){
-    c.tick(18,pos(stage.s),0);
-    assert(wave.remaining<=Encounter.levels.normal.cap);
+test('only the current nearby E advances, and a retry retains parts and the final prompt',()=>{
+  const {c}=setup();
+  for(const [i,goal] of c.goals.entries()){
+    const p=pos(c.stage.s);
+    c.tick(.1,p,0);
+    assert.equal(c.index,i);
+    assert.equal(c.use(c.goals[(i+1)%c.goals.length],p),undefined);
+    assert.equal(c.use(goal,{x:p.x+10,y:p.y}),undefined);
+    c.restart();
+    assert.equal(c.goal,goal);
+    assert(c.use(goal,p));
+    assert.equal(c.use(goal,p),undefined);
   }
-  assert.equal(c.phase,'ready');
-  const left=wave.remaining;
-  assert(left>0);
-  c.restart();
-  assert.equal(wave.remaining,left);
-  const player=pos(Campaign.total);
-  c.useSignal(player);
-  assert(c.canMove(...Campaign.at(2000)));
-  assert(!c.interactable(player));
-  let checked=false;
-  for(let i=0;i<90 && c.engaged;i++){
-    if(c.phase==='rest'){
-      c.tick(14.99,player);
-      assert.equal(c.phase,'rest');
-      c.tick(.02,player);
-      continue;
-    }
-    if(c.round===2&&!checked){
-      const live=wave.actors.filter(a=>a.hp);
-      for(const a of live.slice(1))wave.damage(a,a.hp);
-      c.tick(.1,player);
-      c.useSignal(player);
-      assert.equal(c.phase,'fight');
-      assert.equal(wave.remaining,1);
-      checked=true;
-    }
-    for(const a of wave.actors)wave.damage(a,a.hp);
-    wave.tick(.9,player);
-    c.tick(1.1,player);
-  }
-  assert(checked);
-  assert.equal(c.kills,left+12+16+20);
-  assert.equal(c.phase,'extract');
-  c.useSignal(player);
   assert.equal(c.phase,'complete');
 });

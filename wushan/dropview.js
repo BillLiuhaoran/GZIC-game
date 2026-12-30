@@ -1,4 +1,4 @@
-// Depth-tested props. The interaction point is 0.27 m up, or 0.76 m on a station.
+// Depth-tested props. Interaction heights: drops .27 m, depots .76 m, story 1.05 m.
 (() => {
   'use strict';
   const vertex = `#version 300 es
@@ -53,7 +53,9 @@
     }`;
 
   const amber=[1,.66,.035];
+  const storyColors={memo:amber,fuse:[1,.31,.025],coil:[.03,.94,1],terminal:amber,shuttle:amber};
   const colors={signAhead:amber,signBearL:amber,signBearR:amber,signTurnL:amber,signTurnR:amber,
+    ...storyColors,
     block:[1,.25,.04],wreck:[1,.23,.05],wall:[1,.62,.08],bags:[1,.72,.14],signal:[.05,1,.83],standard:[.06,1,.88],range:[1,.68,.07],charge:[.72,.27,1],
     dual:[.32,.78,1],axe:[1,.35,.09],lure:[.05,1,1],flame:[1,.42,.04],
     bun:[1,.39,.34],milk:[.13,.92,.99],noodles:[1,.68,.12],depot:[.46,1,.08]};
@@ -108,6 +110,95 @@
         const angle=i*2*Math.PI/n;
         return [x+rx*Math.cos(angle),y+ry*Math.sin(angle),z];
       })),tint,glow);
+    }
+    if(Object.hasOwn(storyColors,type)){
+      // All five share a weighted foot and a yellow collar with a white light.
+      // The interaction point sits at the centre of the object, not its base.
+      const yellow=0xffba22,post=type==='shuttle'||type==='terminal';
+      lathe([[-1.05,.36],[-.97,.36],[-.92,.27]],carbon,0,12);
+      lathe([[-.92,.27],[-.88,.25],[-.83,.14],[-.35,.12]],steel,0,12);
+      lathe([[-.54,.143],[-.38,.143]],yellow,0,12);
+      lathe([[-.49,.149],[-.452,.149]],ivory,.93,12);
+      if(!post){
+        slab(0,0,-.32,.82,.56,.09,dark,0,.08);
+        slab(0,0,-.264,.8,.54,.032,yellow,0,.08);
+        slab(0,0,-.238,.78,.52,.025,ivory,.86,.08);
+      }
+      if(type==='memo'){
+        // A broken receiver with an insulated handle, speaker grille and
+        // folded paper clipped over the controls. Repeat on both faces.
+        slab(0,0,-.005,.675,.32,.445,0x31545b,0,.05);
+        slab(0,0,.225,.69,.336,.052,carbon,0,.05);
+        slab(0,0,.354,.39,.065,.048,dark);
+        lathe([[.248,.028,.028,-.285],[.56,.015,.015,-.342]],steel,0,8);
+        lathe([[.55,.026,.026,-.342],[.6,.026,.026,-.35]],0xd64a27,0,8);
+        for(const s of [-1,1]){
+          slab(s*.17,0,.297,.05,.065,.105,dark);
+          slab(-.153,s*.165,.114,.225,.028,.07,carbon);
+          slab(-.22,s*.183,.114,.049,.014,.033,0xff3519);
+          for(let j=0;j<5;j++)slab(-.152,s*.168,.022-j*.038,.228,.024,.019,carbon);
+          section([.164,.177].map(y=>[[.01,s*y,.17],[.288,s*y,.17],
+            [.288,s*y,-.082],[.214,s*y,-.155],[.01,s*y,-.155]]),0xffefac);
+          section([.178,.182].map(y=>[[.214,s*y,-.155],[.288,s*y,-.082],[.214,s*y,-.082]]),yellow);
+          slab(.145,s*.19,.162,.117,.032,.048,0xf99722,.24);
+          for(let j=0;j<4;j++)slab(.134,s*.18,.087-j*.044,j===3?.112:.188,.007,.012,0x79522b);
+        }
+      }else if(type==='fuse'){
+        // A warm faceted power cell with three visible contacts.
+        lathe([[-.225,.203],[-.156,.203],[-.123,.174],[.31,.174],[.35,.202],[.41,.202]],dark,0,10);
+        lathe([[-.118,.179],[.302,.179]],0xff691c,.08,10);
+        for(const z of [-.135,.285])lathe([[z,.213],[z+.04,.213]],yellow,0,10);
+        for(const s of [-1,1])slab(s*.179,0,.097,.063,.119,.5,steel);
+        for(let i=-1;i<=1;i++){
+          slab(i*.107,0,.456,.057,.088,.108,0xeaa351);
+          slab(0,0,.09+i*.088,.111,.364,.032,ivory,.74);
+        }
+      }else if(type==='coil'){
+        // Open loops keep the silhouette hollow, including at a distance.
+        slab(0,0,-.167,.34,.29,.115,carbon);
+        for(let i=-1;i<=1;i++){
+          const rim=(a,b)=>{
+            const r=.265+.032*Math.cos(b);
+            return [r*Math.cos(a),i*.082+.032*Math.sin(b),.152+r*Math.sin(a)];
+          };
+          section(Array.from({length:25},(_,j)=>Array.from({length:6},(_,k)=>
+            rim(j*Math.PI/12,k*Math.PI/3))),0x23dbe6,i===0?.62:.095);
+        }
+        for(const s of [-1,1])slab(s*.265,0,.152,.089,.265,.116,steel);
+        slab(0,0,.417,.153,.257,.09,dark);
+        slab(0,0,.417,.052,.265,.097,ivory,.73);
+      }else if(type==='terminal'){
+        slab(0,0,.007,.764,.444,.755,dark,0,.065);
+        slab(0,0,.385,.85,.52,.08,steel,0,.07);
+        slab(0,0,.44,.814,.476,.037,ivory,.17,.07);
+        lathe([[.45,.079],[1.49,.043]],steel,0,10);
+        for(let j=0;j<3;j++)slab(0,0,.85+j*.23,1.06-j*.22,.06,.06,ivory);
+        lathe([[1.45,.069],[1.585,.069]],ivory,.79,10);
+        for(const s of [-1,1]){
+          slab(0,s*.226,.118,.625,.042,.36,0x0c252c);
+          for(let i=-2;i<=2;i++)slab(i*.107,s*.252,.11,.062,.022,.286-.11*Math.abs(i),ivory,.37);
+          slab(0,s*.246,-.164,.632,.207,.089,steel);
+          for(let i=-2;i<=2;i++)slab(i*.101,s*.295,-.113,.074,.064,.025,ivory,i===2?.85:0);
+        }
+      }else{
+        // Backlit shuttle pictogram, ticket reader and route lights below.
+        lathe([[-.36,.111],[.52,.111]],dark,0,10);
+        slab(0,0,.02,.377,.306,.397,yellow,0,.04);
+        slab(0,0,.72,.834,.174,.795,carbon,0,.048);
+        slab(0,0,1.14,.894,.25,.056,ivory,.69,.055);
+        for(const s of [-1,1]){
+          slab(0,s*.163,.02,.308,.036,.268,dark);
+          slab(0,s*.189,.02,.2,.022,.043,ivory,.8);
+          slab(0,s*.092,.75,.506,.022,.455,ivory,.32);
+          slab(0,s*.108,.784,.419,.02,.187,0x182e3a);
+          slab(0,s*.12,.926,.205,.017,.038,ivory,.92);
+          for(const t of [-1,1]){
+            slab(t*.163,s*.094,.49,.094,.023,.079,ivory,.8);
+            slab(t*.163,s*.116,.602,.069,.018,.052,ivory,.94);
+          }
+        }
+      }
+      return data;
     }
     // The route has its own world props. z=0 is the foot of each model.
     if(type==='signAhead'||type.startsWith('signTurn')||type.startsWith('signBear')){
@@ -559,7 +650,7 @@
         const {point,item:{type}}=drop;
         const dx=point[0]-eye[0],dy=point[1]-eye[1],dz=point[2]-eye[2];
         const road=drop.fork!==undefined||drop.junction!==undefined;
-        const range=road?85:45;
+        const range=road||Object.hasOwn(storyColors,type)?85:45;
         if(dx*dx+dy*dy+dz*dz>range*range || dx*dir[0]+dy*dir[1]+dz*dir[2]<(road?-3:-.7))continue;
         if(!active){
           const aspect=canvas.clientWidth/canvas.clientHeight;
