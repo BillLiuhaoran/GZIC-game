@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111513">
+<title>华工生存之五山幸存者 | 第一人称</title>
+<link rel="icon" href="portrait.svg">
+<link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="campaign.css">
+</head>
+<body>
+<canvas id="world" tabindex="-1" aria-label="五山校区第一人称场景"></canvas>
+<div id="trace" aria-hidden="true" hidden></div>
+<canvas id="prop" aria-hidden="true"></canvas>
+<svg id="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+  <symbol id="map-icon" viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
+  <symbol id="bolt" viewBox="0 0 20 24"><path fill="currentColor" d="M9 1h8l-6 9h7L4 24l4-11H2Z"/></symbol>
+  <symbol id="run-icon" viewBox="0 0 24 24"><circle cx="16" cy="3.5" r="2.7" fill="currentColor"/><path d="m5 10 3-4 5 1 3 5 5-1M13 7l-4 7 6 2-2 6M10 13l-5 5H1" stroke="currentColor" fill="none" stroke-width="2.6"/></symbol>
+  <symbol id="pulse-icon" viewBox="0 0 130 42"><path fill="currentColor" fill-rule="evenodd" d="M3 14h12l4-5h17l2-5h23l4 5h7l5-6h17l4 8h20l7 5-6 9H96l-11-4-5 3 6 12-10 3-12-12h-6l-4 11H39l2-11-16-1-6-4H3zm24 1v3h5v-3zm9 0v3h5v-3zm9 0v3h5v-3zm31-2h14V9H79z"/></symbol>
+  <symbol id="dual-icon" viewBox="0 0 120 42"><path fill="currentColor" d="M1 5h51v12H26l-5 20H6l5-20H1zm118 0H68v12h26l5 20h15l-5-20h10z"/></symbol>
+  <symbol id="axe-icon" viewBox="0 0 100 42"><path fill="currentColor" d="M8 35 82 3l3 7L11 41zm50-17 23-10 14 19-21 12z"/></symbol>
+ </defs>
+</svg>
+<main id="hud">
+ <div id="scope" hidden aria-hidden="true"><div><i></i><i></i><i></i><i></i><b id="magnification"></b></div></div>
+ <section id="place" class="ink">
+  <div class="badge"><svg viewBox="0 0 42 44"><path fill="none" d="M4 4h34v23L21 40 4 27ZM8 8h26v17L21 35 8 25Z" stroke="currentColor" stroke-width="1.9"/><path fill="currentColor" d="m12 25 6-13h5l-6 13zm8 0 6-13h4l-5 13z"/></svg></div>
+  <div><small>五山校区<span> / </span> WUSHAN</small><strong id="loc">南门</strong></div>
+ </section>
+ <div class="hints">
+  <button id="wave" hidden title="选择难度，在当前位置开始试炼"><span>丧尸试炼</span> <kbd>P</kbd></button>
+  <button id="map-open"><svg><use href="#map-icon"/></svg> 地图</button>
+ </div>
+ <section id="mission" hidden>
+  <div id="bearing"><svg viewBox="0 0 36 36"><path fill="currentColor" d="M18 1 32 32 18 25 4 32Z"/></svg></div>
+  <div><div class="mission-title"><b id="chapter"></b><strong id="destination"></strong><span id="meters"></span></div>
+    <div id="objective"></div></div><i id="advance"></i>
+ </section>
+ <div id="hurt" hidden></div>
+ <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+ <div id="power" hidden><span></span><b></b></div>
+ <button id="interact" hidden><kbd>E</kbd><span></span></button>
+ <div id="notify" role="status"></div>
+ <div class="bottom">
+  <div id="survivor">
+  <div id="supplies" hidden>
+   <button id="bun" disabled><kbd>3</kbd><img src="bun.svg" alt="陶吉吉包"><b>0</b></button>
+   <button id="milk" disabled><kbd>4</kbd><img src="milk.svg" alt="华农学士酸牛奶"><b>0</b></button>
+   <button id="noodles" disabled><kbd>5</kbd><img src="noodles.svg" alt="遇见小面"><b>0</b></button>
+   <strong id="haste" hidden></strong>
+  </div>
+  <section id="player" class="ink">
+   <div class="frame"><img src="portrait.svg" alt="幸存者头像"></div>
+   <div class="vitals">
+    <div class="life"><div class="med"></div><strong id="hp">100</strong><span id="pace">幸存者</span></div>
+    <div class="bar health"><div id="hp-fill"></div></div>
+    <div class="energy"><svg><use href="#bolt"/></svg><div class="bar"><div id="stamina"></div></div></div>
+   </div>
+  </section>
+  </div>
+  <div class="prompt" id="prompt"><b>Esc / M</b> 暂停菜单 <i></i>对准道具按 <kbd>E</kbd> 拾取 <i></i><kbd>Q</kbd> 切换</div>
+  <div id="equipment">
+   <div id="belt" hidden aria-label="投掷栏">
+    <button id="lure" disabled><kbd>6</kbd><svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="11"/><path d="M6 15h20M6 21h20M11 8l2-4h6l2 4"/></svg>诱饵弹<b>0</b></button>
+    <button id="flame" disabled><kbd>7</kbd><svg viewBox="0 0 32 32"><path d="M13 10h6v5l5 4v10H8V19l5-4zM9 22h14M16 7q-3-4 4-6"/></svg>燃烧瓶<b>0</b></button>
+   </div>
+   <div id="slots"><button id="slot-1"><kbd>1</kbd><span></span></button><button id="slot-2"><kbd>2</kbd><span></span></button><button id="cycle" title="切换手持">Q</button><button id="discard" title="丢弃手持物品">G 丢弃</button></div>
+   <section id="held-food" class="ink" hidden>
+    <div><strong></strong><span></span></div>
+    <div class="bar"><div id="use-progress"></div></div>
+   </section>
+   <section id="ammo" class="ink">
+   <button class="tool" id="reload" aria-label="换弹" title="R 换弹"><svg><use href="#pulse-icon"/></svg><span id="tool-label"></span><span id="reload-label" hidden></span></button>
+   <div class="counter"><div><strong id="rounds">36</strong><span> / </span><b id="stock">144</b></div><div class="bar"><div id="charge"></div></div></div>
+   </section>
+  </div>
+ </div>
+ <div id="touch">
+  <div id="pad"><span></span></div>
+  <button id="sprint" aria-label="奔跑" aria-pressed="false"><svg><use href="#run-icon"/></svg></button>
+  <button id="crouch" aria-pressed="false">蹲下</button>
+  <button id="leap">跳跃</button>
+  <button id="fire">发射</button>
+  <button id="zoom-item" hidden>瞄具</button>
+ </div>
+</main>
+<dialog id="difficulty" aria-labelledby="trial-title">
+ <small>WUSHAN　/　普通丧尸</small>
+ <h1 id="trial-title">选择试炼难度</h1>
+ <p>在当前位置开始。选择难度后立即生成第一波。</p>
+ <div id="levels"></div>
+ <button id="cancel-trial">返回游戏　<kbd>Esc</kbd></button>
+</dialog>
+<dialog id="guide" aria-labelledby="map-title">
+ <header><h1 id="map-title">五山校区 <span> / 地图</span></h1><a id="layout-link"></a><button id="return">继续漫游 <kbd>Esc</kbd></button></header>
+ <div class="guide-body">
+  <div id="atlas" aria-label="五山校区导览图">
+   <div id="map-layer"><img src="assets/map.webp" alt="原版五山校园导览图" draggable="false"><div id="pin"></div></div>
+   <span class="map-caption">▲ 当前位置　·　滚轮缩放，拖动平移</span>
+   <div class="zoom"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="locate">定位</button></div>
+  </div>
+  <section class="destinations">
+   <h2>地标传送 <span>选择地点直接前往</span></h2>
+   <div id="spots"></div>
+   <div id="layout-info"></div>
+   <aside>
+    <span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>按住 <kbd>Ctrl</kbd> 蹲下</span>
+    <span><kbd>左键</kbd> 发射</span><span><kbd>R</kbd> 换弹</span><span>前冲按 <kbd>Ctrl</kbd> 滑铲</span><span><kbd>Home</kbd> 回南门</span>
+    <span><kbd>1</kbd> <kbd>2</kbd> 选槽</span><span><kbd>Q</kbd> 切换</span><span><kbd>E</kbd> 拾取 / 补弹</span><span><kbd>右键</kbd> 格挡 / F 开镜</span>
+    <span><kbd>Esc</kbd> / <kbd>M</kbd> 暂停菜单</span><span><kbd>V</kbd> 手持显示</span><span><kbd>H</kbd> 纯净视野</span><span><kbd>F11</kbd> 全屏</span>
+   </aside>
+   <div class="options"><button id="toggle-prop">隐藏手持</button><button id="fullscreen">切换全屏</button><button id="restart">回南门</button></div>
+  </section>
+ </div>
+ <footer>场景改编自 Geezer565 / 云游华园 · CC BY 4.0　地图数据 © OpenStreetMap contributors　<span>新界面与地面移动 · 非官方作品</span></footer>
+</dialog>
+<section id="entry-menu" aria-labelledby="entry-heading" hidden>
+ <div class="entry-top"><span>GZIC / CAMPUS</span><span>五山校区 / WUSHAN</span></div>
+ <div class="entry-content">
+  <div class="entry-kicker">南门 · 阴天</div>
+  <section id="entry-home">
+   <h1 id="entry-heading">GZICGAME</h1><p class="entry-subtitle">五山幸存者</p>
+   <div class="entry-stack">
+    <button class="entry-primary" id="enter-game">开始游戏 <small>PLAY</small></button>
+    <button data-entry-panel="controls">操作说明 <small>CONTROLS</small></button>
+    <button data-entry-panel="settings">设置 <small>SETTINGS</small></button>
+   </div>
+   <p class="entry-hint">进入后直接转动视角。Esc 或 M 打开菜单。</p>
+  </section>
+  <section id="entry-modes" hidden>
+   <h2>选择模式</h2>
+   <div class="entry-stack">
+    <button class="entry-primary" id="start-campaign"><span>线性战役<em>从南门前往北区运动场，沿途可边打边走</em></span><small>01 / STORY</small></button>
+    <button id="start-free"><span>自由漫游和试炼模式<em>探索校园，按 P 在当前位置开启试炼</em></span><small>02 / FREE</small></button>
+    <button data-entry-back>返回 <small>ESC</small></button>
+   </div>
+   <p class="entry-hint">线性战役 · 普通难度 · 14 个节点 · 8 处综合补给</p>
+  </section>
+  <section id="entry-complete" hidden>
+   <h2>撤离成功</h2><p class="entry-subtitle">北区运动场 · 信号已接通</p>
+   <p id="result"></p>
+   <div class="entry-stack"><button class="entry-primary" data-new-game>返回模式选择 <small>MODES</small></button></div>
+  </section>
+  <section id="entry-pause" hidden>
+   <h2>已暂停</h2><div class="entry-stack">
+    <button class="entry-primary" id="resume-game">继续漫游 <small>RESUME</small></button>
+    <button id="pause-map">校园地图 <small>MAP</small></button>
+    <button id="checkpoint" hidden>重试检查点 <small>RETRY</small></button>
+    <button data-entry-panel="controls">操作说明 <small>CONTROLS</small></button>
+    <button data-entry-panel="settings">设置 <small>SETTINGS</small></button>
+    <button data-entry-panel="exit">切换模式 <small>MODES</small></button>
+   </div>
+  </section>
+  <section class="entry-panel" id="entry-exit" hidden>
+   <h2>离开当前游戏？</h2>
+   <p>本局进度和装备不会保留。</p>
+   <div class="entry-stack"><button data-new-game>离开并选择模式</button><button data-entry-back>取消</button></div>
+  </section>
+  <section class="entry-panel" id="entry-controls" hidden>
+   <h2>操作说明</h2>
+   <dl><dt>WASD / 鼠标</dt><dd>移动 / 转动视角</dd><dt>Shift / 空格</dt><dd>奔跑 / 跳跃</dd><dt>Ctrl</dt><dd>蹲下，冲刺时滑铲</dd><dt>Esc / M</dt><dd>暂停并显示鼠标</dd><dt>E / Q / R</dt><dd>互动、拾取 / 切换 / 换弹</dd><dt>左键 / 右键</dt><dd>攻击或使用 / 按住格挡，抬手推开</dd><dt>F / G</dt><dd>开关瞄具 / 丢弃手持物</dd><dt>3–5</dt><dd>拿补给，左键使用</dd><dt>6 / 7</dt><dd>按住左键瞄准，松开投出，Q 取消</dd><dt>P</dt><dd>自由漫游时开启或结束试炼</dd></dl>
+   <button data-entry-back>返回</button>
+  </section>
+  <section class="entry-panel" id="entry-settings" hidden>
+   <h2>设置</h2>
+   <label for="entry-sensitivity">鼠标灵敏度 <output id="entry-sensitivity-value">100%</output></label>
+   <input id="entry-sensitivity" type="range" min="40" max="200" step="5" value="100">
+   <div class="entry-stack"><button id="entry-fullscreen">切换全屏</button><button data-entry-back>返回</button></div>
+  </section>
+  <p id="entry-notice" class="entry-hint" role="status" hidden></p>
+ </div>
+ <div class="entry-bottom"><span>GZICGAME / 五山幸存者</span><span>校园试玩版</span></div>
+</section>
+<div id="loading"><div><small>WUSHAN　/　01</small><h1>五山校区</h1><p id="load-text">正在载入校园</p><div class="loader"></div></div></div>
+<script src="assets/scene.js"></script>
+<script src="overcast.js"></script>
+<script src="assets/terrain.js"></script>
+<script src="motion.js"></script>
+<script src="pulse.js"></script>
+<script src="gear.js"></script>
+<script src="depots.js"></script>
+<script src="survival.js"></script>
+<script src="encounter.js"></script>
+<script src="fields.js"></script>
+<script src="walkerview.js"></script>
+<script src="assets/supplies.js"></script>
+<script src="dropview.js"></script>
+<script src="pick.js"></script>
+<script src="impacts.js"></script>
+<script src="sound.js"></script>
+<script src="route.js"></script>
+<script src="campaign.js"></script>
+<script src="mission.js"></script>
+<script src="map.js"></script>
+<script src="supplyview.js"></script>
+<script src="viewmodel.js"></script>
+<script src="assets/campus.js"></script>
+<script src="play.js"></script>
+</body></html>

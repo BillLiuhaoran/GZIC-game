@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>遇见小面</title>
+  <g stroke="#31212a" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#fff0c8" d="M20 50h24v8H20z"/>
+    <path fill="#f23a29" d="M4 30q4 26 28 26t28-26Z"/>
+    <path fill="#b51a1c" stroke="none" d="M54 35q-3 17-25 19 20 2 27-17Z"/>
+    <ellipse fill="#fff7db" cx="32" cy="30" rx="28" ry="10"/>
+    <ellipse fill="#c54b18" cx="32" cy="31" rx="24" ry="6.5" stroke="none"/>
+    <path stroke-width="6" d="M32 29 45 5M40 30 58 10"/>
+    <path stroke="#ffc178" stroke-width="2.5" d="m33 27 10-18m-2 19 14-15"/>
+    <path fill="none" stroke="#ffcf4a" stroke-width="4" d="M13 31q3-11 10-4t9-1 10 4m-19 3q4 2 9 0t13 0"/>
+    <path stroke="#7dcc40" stroke-width="4.5" d="m17 26 2-3m8-2 2 2m16 4 4 1"/>
+    <path fill="none" stroke="#ffcf77" stroke-width="3" d="M14 42q3 5 10 7"/>
+  </g>
+</svg>
