@@ -4,21 +4,40 @@
   'use strict';
   const {points}=CampusLine;
   const stages=[
-    {type:'memo',s:0,name:'断讯的收音机',action:'拾取并阅读接驳便笺',
-      info:'广播中断了。检查前方亮着黄灯的收音机',
-      note:'便笺背面写着「末班车还在等。发射台烧了，先去雾灯架拿橙色电芯，再去弦月台取线圈。」'},
-    {type:'fuse',s:143,name:'雾灯架 · 备用电芯',action:'取下橙色电芯',
+    {type:'memo',landmark:'南门',s:0,name:'断讯的收音机',action:'拾取并阅读接驳便笺',
+      info:'广播中断了。取双枪，读前方亮灯处的便笺',
+      note:'便笺背面写着「末班车还在等。发射台烧了，先到一号楼旁的雾灯架取电芯。别忘了天线。」'},
+    {type:'fuse',landmark:'一号楼',s:312,name:'雾灯架 · 备用电芯',action:'取下橙色电芯',
       info:'广播缺电。找到橙色电芯，给终端供电',
-      note:'电芯仍有余电。盒盖上贴着「天线已拆，备用线圈挂在弦月台的蓝灯下」。'},
-    {type:'coil',s:372,name:'弦月台 · 天线线圈',action:'收好天线线圈',
+      note:'电芯仍有余电。盒盖上贴着「天线已拆，备用线圈挂在金银岛桥旁的弦月台蓝灯下」。'},
+    {type:'coil',landmark:'金银岛桥',s:1701,name:'弦月台 · 天线线圈',action:'收好天线线圈',
       info:'找蓝灯下的线圈，让广播重新发出信号',
-      note:'两件备件已齐。线圈标签指向坡上另一侧的回声终端，装好就能收到末班车停靠点。'},
-    {type:'terminal',s:812,name:'回声终端',action:'装入两件备件并接通广播',
+      note:'两件备件已齐。线圈标签指向励吾楼附近的回声终端，装好就能收到末班车停靠点。'},
+    {type:'terminal',landmark:'励吾楼',s:3298,name:'回声终端',action:'装入两件备件并接通广播',
       info:'电芯、线圈已齐。修复广播，查收接驳通知',
-      note:'终端回执「末班接驳停靠星帆站。请到黄色候车标柱前确认登车，车辆将立即发车。」'},
-    {type:'shuttle',s:1188,name:'星帆站 · 末班接驳',action:'确认登车撤离',
-      info:'末班车正在等你。到黄色候车标柱前确认撤离',
+      note:'终端回执「末班车停靠北区操场。场内传来沉重脚步，请先补给，排除威胁后到黄色标柱确认登车。」'},
+    {type:'shuttle',landmark:'北区操场',s:5414,name:'北区操场 · 末班接驳',action:'确认登车撤离',
+      info:'前往北区操场，先在沿途绿灯站补给',
       note:'已登车。'}
+  ];
+  // Optional dispatches use map anchors already present in the bundled game.
+  const entries=[
+    [1,12,'南门题字','半张车票','票背写着「阿桥，我跟最后一班车走。你要是回来，找贴着黄条的收音机。小满」','查看车票'],
+    [1,30,'南门碑记','断掉的半句话','缓存 01　「广播若中断，切到备用电源……」收音机的红灯随即熄灭。','回放广播'],
+    [1,96,'林荫道','发光的测试条','试纸只在橙色电芯旁发亮。维修员圈出了一个字：橙。','检查试纸'],
+    [1,114,'树下单车','车篮录音','小满喘着气说「车链断了，电芯太重，我把它放回一号楼的架子上了。」','播放录音'],
+    [1,133,'林荫路牌','第一次交班','交班簿翻到最后一页，「前面的绿灯站里有补给，弹药能一次补满两个槽。」','翻看交班簿'],
+    [1,252,'中山像','灯光暗号','维修队用黄白灯标记任务，青灯记录沿路留言。下一处黄灯就是雾灯架。','读灯标说明'],
+    [2,351,'一号楼校训','调谐草图','小满画了两组波形。电芯接通后只有杂音，接上线圈才能听清停靠点。','展开草图'],
+    [2,448,'百步梯','三声长鸣','录音里有三段升高的尖鸣，随后是杂乱的脚步。边上写着「趁它还在叫，推开它！」','听预警录音'],
+    [2,557,'梯顶广场','遗落的药箱','盒底贴着一张提示「前面的绿灯站有恢复品。包只能装一份，留给需要的时候。」','查看药箱'],
+    [2,567,'十二号楼','第二段广播','缓存 02　「……已为未报到的乘客保留座位。接驳组将在收到回执后发车。」','回放广播'],
+    [2,1155,'运动场','备用线圈签收单','签收人是阿桥。「送到桥边了，蓝灯一直亮着。小满，别回来找车了。」','核对签收单'],
+    [3,1732,'湖中亭','空白磁带','录音末尾突然传出两声短哨。紧接着一声撞击，阿桥喊「别直退，往旁边闪！」','倒带播放'],
+    [3,2496,'红楼庭院','未寄出的信','「小满，我把你写的最后一句留在广播里了。只等有人把回声终端接上。」','拆读信件'],
+    [3,2700,'东湖','水面回音','缓存 03　「终端在励吾楼附近。修好后，停靠信息会先从屏幕送达。」','恢复录音'],
+    [3,3263,'校训石','维修工单','两格故障灯分别代表电芯和线圈。两件备件都在记录里，对准回声终端按 E 就能装入。','查阅工单'],
+    [4,4946,'北湖','末班车的警告','司机留言「北区操场上那家伙低吼后就往前冲。避开正面，等它停下来。上车前还有一处绿灯站。」','听司机留言']
   ];
   const cumulative=[0];
   for(let i=1;i<points.length;i++){
@@ -42,7 +61,6 @@
   }
   const samples=Array.from({length:Math.ceil(cumulative.at(-1))+1},(_,i)=>at(i));
   const district=(x,y)=>Math.floor(x/12)*4096+Math.floor(y/12);
-  const ammo=[0,250,584,783,1004,1170];
   // Mouths of side streets in the north-up planning atlas. Bearing faces
   // into the unused branch, clockwise from north, not along the main road.
   const forks=[
@@ -76,6 +94,7 @@
   }
   class Campaign {
     static stages=stages;
+    static ammoStops=[185,540,920,1240,1610,1950,2250,2540,2830,3160,3480,3780,4050,4320,4570,4810,5070,5285];
     static at=at;
     static total=total;
     constructor(free,floor,wave){
@@ -93,11 +112,18 @@
           point:[x,y,this.floor(x,y)-1.84+1.05],angle:i?heading(s):0,
           size:i<3?[.45,.45,.45]:[.52,.52,.78]};
       });
+      this.extras=entries.map(([index,s,landmark,name,note,action])=>{
+        const [x,y]=at(s);
+        return {extra:true,index,s,landmark,name,note,read:false,point:[x,y,this.floor(x,y)-.79],
+          size:[.45,.45,.45],angle:heading(s),item:{type:'record',profile:{name:action+' · '+name,color:'#76ede6'}}};
+      });
       this.restart();
     }
     get kills(){return this.wave.defeated;}
     get stage(){return stages[this.index];}
     get goal(){return this.goals[this.index];}
+    get finale(){return this.index===stages.length-1 && (this.checkpoint.s>0 || this.phase!=='search');}
+    get canUse(){return this.index<stages.length-1 || this.phase==='extract';}
     get path(){
       if(!this.index)return [at(0),this.goal.point.slice(0,2)];
       return samples.slice(stages[this.index-1].s,this.stage.s+1);
@@ -105,14 +131,22 @@
     restart(){
       this.wave.clear();
       this.index=this.checkpoint.index;
-      this.wave.level='normal';
+      this.wave.story(this);
       this.wave.defeated=this.checkpoint.kills;
-      this.phase='search';
-      this.progress=this.index?stages[this.index-1].s:0;
+      this.boss=null;
+      this.phase=this.checkpoint.cleared?'extract':'search';
+      this.progress=this.checkpoint.s??(this.index?stages[this.index-1].s:0);
       return [...at(this.progress),this.progress?heading(this.progress):0];
     }
     use(drop,player){
-      if(this.phase!=='search'||drop!==this.goal)return;
+      if(drop?.extra){
+        if(!this.extras.includes(drop)||drop.index>this.index||drop.read||this.phase==='complete')return;
+        const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
+        if(d>5.5||!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d))return;
+        drop.read=true;
+        return drop.note;
+      }
+      if(!this.canUse || this.phase==='complete' || drop!==this.goal)return;
       const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
       if(d>5.5||!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d))return;
       const note=this.stage.note;
@@ -121,6 +155,7 @@
       }else{
         // Collected parts live in this monotonic journal, outside disposable slots.
         this.index++;
+        this.wave.director.advance(this.index);
         this.checkpoint={index:this.index,kills:this.kills};
       }
       return note;
@@ -195,7 +230,7 @@
           const x=a+side*offset*Math.cos(approach),y=b-side*offset*Math.sin(approach);
           if(!clearOfRoute(x,y,3)||!this.open(x,y)||Math.abs(this.floor(x,y)-this.floor(a,b))>.85)continue;
           if(this.routeProps.some(p=>Math.hypot(p.point[0]-x,p.point[1]-y)<3.6))continue;
-          if(ammo.some(stop=>Math.abs(stop-s+back)<6))continue;
+          if(Campaign.ammoStops.some(stop=>Math.abs(stop-s+back)<6))continue;
           let visible=true;
           for(let i=1;i<30;i++){
             const u=ax+(x-ax)*i/30,v=ay+(y-ay)*i/30;
@@ -211,62 +246,51 @@
       forks.forEach(([u,v,degrees],id)=>this.blockBranch(u,v,degrees,id));
       for(const s of junctions)if(s<total)this.signAt(s);
     }
-    placeStations(gate,ground){
-      this.stations=[gate];
-      for(const s of ammo.slice(1)){
-        let station;
-        for(const shift of [0,2,-2,4,-4,7,-7]){
-          const [x,y]=at(s+shift),az=heading(s+shift);
-          for(const off of [-2.4,2.4,-1.4,1.4,0]){
-            const a=x+Math.cos(az)*off,b=y-Math.sin(az)*off;
-            if(!this.open(a,b)||Math.abs(this.floor(a,b)-this.floor(x,y))>.25)continue;
-            if(!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},{x:a,y:b},Math.abs(off)))continue;
-            station={...gate,s,key:'route-'+s,point:[a,b,ground(a,b)+.76]};
-            break;
-          }
-          if(station)break;
-        }
-        if(!station)throw Error('战役补给点无法落地 '+s);
-        this.stations.push(station);
-      }
-      return this.stations;
-    }
-    addRecovery(supplies,ground){
-      // The gate already has a full display. Use the same one-item pickup rules.
-      for(const station of this.stations.slice(1)){
-        const [x,y]=station.point;
-        const road=at(station.s);
-        const view=Math.atan2(x-road[0],y-road[1]);
-        const flat=(a,b)=>this.open(a,b)&&Math.abs(this.floor(a,b)-this.floor(x,y))<.3&&
-          this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},{x:a,y:b},Math.hypot(a-x,b-y));
-        const positions=[];
-        for(const r of [1.22,1.95,2.7]){
-          for(const turn of [-1.42,1.42,0,-.71,.71,-2.14,2.14,Math.PI]){
-            const a=x+r*Math.sin(view+Math.PI+turn),b=y+r*Math.cos(view+Math.PI+turn);
-            if(!flat(a,b)||positions.some(([px,py])=>Math.hypot(a-px,b-py)<.91))continue;
-            positions.push([a,b]);
-            if(positions.length===3)break;
-          }
-          if(positions.length===3)break;
-        }
-        for(const [i,type] of ['bun','milk','noodles'].entries()){
-          const [a,b]=positions[i];
-          supplies.drops.push(supplies.makeDrop(type,[a,b,ground(a,b)+.27],true));
-        }
-      }
-    }
     tick(dt,player){
       this.elapsed+=dt;
       const loc=this.nearest(player.x,player.y);
       this.progress=loc.s;
       this.offRoute=loc.r>14**2;
+      if(this.index!==stages.length-1||this.phase==='complete'||this.phase==='extract')return;
+      const [x,y]=this.goal.point;
+      const range=Math.hypot(x-player.x,y-player.y);
+      if(!this.finale && (range<72 || (loc.s>=5280 && loc.r<18**2))){
+        this.checkpoint={index:this.index,kills:this.kills,s:5281};
+        this.wave.actors=this.wave.actors.filter(a=>Math.hypot(player.x-a.x,player.y-a.y)<65);
+        return '终章检查点　·　北区操场前可补给';
+      }
+      if(this.phase==='search' && range<49){
+        this.phase='warning';this.warning=2.4;
+        return '北区操场　·　重墟者接近，留意冲刺前的低吼';
+      }
+      if(this.phase==='warning'){
+        this.warning-=dt;
+        if(this.warning<=0 && range<51){
+          this.boss=this.wave.director.finale(player);
+          if(this.boss)this.phase='fight';
+        }
+      }
+      if(this.phase==='fight' && !this.boss.hp){
+        this.phase='extract';
+        this.checkpoint={index:this.index,kills:this.kills,s:5281,cleared:true};
+        return '重墟者已倒下　·　对准黄色候车标柱按 E 登车';
+      }
     }
     objective(player){
       const {stage,goal,progress}=this;
       const [x,y]=goal.point,d=Math.hypot(player.x-x,player.y-y);
+      if(this.phase==='fight'){
+        const a=this.boss;
+        return {target:[a.x,a.y],name:'北区操场 · 重墟者',info:'侧移躲开冲刺，趁停步时反击',
+          distance:Math.hypot(a.x-player.x,a.y-player.y)};
+      }
+      if(this.phase==='warning'){
+        const info=d<6?'离开候车标柱，回到场内空地':'重墟者接近 · 向场内空地移动';
+        return {target:d<6?at(total-21):[x,y],name:stage.name,info,distance:d};
+      }
       const close=d<15 || stage.s-progress<8;
       const target=close?[x,y]:at(Math.min(stage.s,progress+(this.offRoute?0:12)));
-      return {target,name:stage.name,info:d<=5.5?'对准亮灯处按 E · '+stage.action:stage.info,
+      return {target,name:stage.name,info:d<=5.5&&this.canUse?'对准亮灯处按 E · '+stage.action:this.phase==='extract'?'末班车已到，去黄灯标柱确认登车':stage.info,
         distance:close?d:stage.s-progress+Math.hypot(player.x-at(progress)[0],player.y-at(progress)[1])};
     }
   }

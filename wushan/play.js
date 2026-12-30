@@ -15,7 +15,10 @@ let blocked;
   let atlas, player, draw, view, pick, effects, gear, dropView, focused=null;
   const audio = createGameAudio(), trace = $('trace'), pendingHits=[];
   const layout=new URLSearchParams(location.search).get('layout')==='field'?'field':'test';
-  const trial=layout==='test', supplies=new Survival(), wave=new Encounter(free,floorZ);
+  const seed=new URLSearchParams(location.search).get('seed');
+  const trial=layout==='test', supplies=new Survival(), wave=new Encounter(free,floorZ,null,
+    seed!==null&&/^\d+$/.test(seed)?Number(seed):undefined);
+  document.body.dataset.seed=String(wave.seed);
   const fields=new Fields(wave,audio,free,floorZ);
   const supplyKeys={Digit3:'bun',Digit4:'milk',Digit5:'noodles',Digit6:'lure',Digit7:'flame'};
   let guarding=false,guard=0,side=-1,throwAim=null,swingItem=null;
@@ -173,13 +176,9 @@ let blocked;
     campaign=new Campaign(free,floorZ,wave);
     player.free=(x,y)=>campaign.canMove(x,y);
     wave.free=fields.free=traversable;
-    const gate=placeDepots([landmarks[0]],anchor,free,floorZ,ground)[0];
-    depots=campaign.placeStations(gate,ground);
-    // Align the trial equipment racks with the route even on portrait displays.
-    gear.drops=placeDrops('test',()=>anchor(landmarks[0]),ground);
-    supplies.place(anchor(landmarks[0]),ground);
-    campaign.addRecovery(supplies,ground);
+    depots=placeStoryLoot(campaign,gear,supplies,ground);
     MissionUI.setup(campaign);
+    focused=undefined;cells();vitals();
     const [x,y]=Campaign.at(0);
     player.reset(x,y);yaw=0;pitch=-.255;
     message('接驳广播　「最后一班接驳即将……」　信号中断',5200);
@@ -192,7 +191,7 @@ let blocked;
     gear.swap=null;
     for(const item of gear.slots)if(item)item.reset();
     focused=undefined;dirty=true;nearest();vitals();cells();
-    message('已回到检查点　·　生命和弹药已恢复',2100);
+    message('已回到检查点　·　生命和携带装备弹量已恢复',2100);
   }
   function finishCampaign(){
     paused=true;clearInputs();unlock();
@@ -235,6 +234,7 @@ let blocked;
     paused=false;dirty=true;last=0;world.focus();
     if(wasLocked)capture();
     if(!level)return;
+    wave.yaw=yaw;wave.pitch=pitch;
     if(!wave.begin(level,player)){
       message('附近没有合适的生成位置，请移到开阔处重试',2100);
       return;
@@ -281,8 +281,9 @@ let blocked;
   function vitals(){
     const seconds=Math.ceil(supplies.haste);
     const remaining=wave.remaining;
-    const countdown=Math.ceil(wave.next);
-    const state=[supplies.hp,remaining,seconds,wave.active,wave.number,countdown,...Object.values(supplies.bag),...Object.values(supplies.belt)].join('/');
+    const countdown=Math.ceil(wave.next),phase=wave.director?.phase;
+    const timing=phase==='fade'?'回落':phase==='rest'?'喘息 '+countdown+'s':phase==='peak'?'高峰':'下波 '+countdown+'s';
+    const state=[supplies.hp,remaining,seconds,wave.active,wave.number,phase,countdown,...Object.values(supplies.bag),...Object.values(supplies.belt)].join('/');
     if(state===lastVitals)return;
     lastVitals=state;
     const fraction=supplies.hp/supplies.max;
@@ -297,18 +298,32 @@ let blocked;
     }
     $('wave').classList.toggle('active',wave.active);
     $('wave').querySelector('span').textContent=wave.active?
-      Encounter.levels[wave.level].name+' · 第 '+wave.number+' 波　'+remaining+' 只　下波 '+countdown+'s　结束':'丧尸试炼';
+      Encounter.levels[wave.level].name+' · 第 '+wave.number+' 波　'+remaining+' 只　'+timing+'　结束':'丧尸试炼';
     $('wave').title=wave.active?'结束当前试炼':'选择难度，在当前位置开始试炼';
   }
+  const tactics={caller:'鸣群者 · 打断呼叫',leaper:'裂步者 · 侧移避扑',heavy:'重墟者 · 避开冲刺'};
+  wave.warn=a=>audio.warning(a.kind,[a.x,a.y,a.z+1.4]);
+  function showThreat(){
+    const node=$('threat');
+    const threat=wave.actors.find(a=>a.hp && a.state==='warn');
+    node.hidden=!threat;
+    if(!threat)return;
+    const angle=Math.atan2(threat.x-player.x,threat.y-player.y)-yaw;
+    const bearing=['前方','右前','右侧','右后','后方','左后','左侧','左前'][Math.round(angle*4/Math.PI)&7];
+    const text=bearing+'　'+tactics[threat.kind];
+    if(node.textContent!==text)node.textContent=text;
+  }
   function updateTrial(dt){
+    wave.yaw=yaw;wave.pitch=pitch;
     if(campaign){
-      const note=campaign.tick(dt,player,yaw,pitch);
-      if(note)message(note,1800);
+      const note=campaign.tick(dt,player);
+      if(note)message(note,3400);
     }
-    if(wave.active || (campaign && wave.actors.length)){
-      dirty=true;
+    if(wave.active || campaign){
+      if(wave.actors.length)dirty=true;
       const prior=wave.number;
       const damage=wave.tick(dt,player,guarding?yaw:null);
+      if(wave.number!==prior)dirty=true;
       if(!campaign&&wave.number!==prior)message('第 '+wave.number+' 波　·　场上 '+wave.remaining+' 只',1050);
       if(damage){
         hurtTime=.3;
@@ -321,6 +336,7 @@ let blocked;
         }
       }
     }
+    showThreat();
     $('hurt').hidden=hurtTime<=0;
     if(hurtTime>0){
       $('hurt').style.opacity=hurtTime/.3;
@@ -423,7 +439,10 @@ let blocked;
   }
   function groundItems(){
     const items=gear.drops.concat(supplies.drops,depots);
-    if(campaign)items.push(campaign.goal);
+    if(campaign){
+      items.push(campaign.goal);
+      for(const entry of campaign.extras)if(!entry.read && entry.index<=campaign.index)items.push(entry);
+    }
     return items;
   }
   function discard(){
@@ -452,14 +471,15 @@ let blocked;
   function target(){
     if(gear.busy||hidden||paused||gear.held||supplies.consuming||guarding||swingItem||throwAim)return null;
     const eye=[player.x,player.y,player.eyeZ],dir=direction();
-    return findDrop(groundItems(),eye,dir,()=>sceneTarget(eye,dir));
+    const drop=findDrop(groundItems(),eye,dir,()=>sceneTarget(eye,dir));
+    return drop?.story && !campaign.canUse?null:drop;
   }
   function interact(){
     // A changed target must get its own prompt, never reuse a stale press.
     const drop=target();
     if(!drop || drop!==focused || $('interact').disabled)return;
     audio.unlock();
-    if(drop.story){
+    if(drop.story||drop.extra){
       const note=campaign.use(drop,player);
       if(!note)return;
       focused=undefined;dirty=true;$('interact').hidden=true;
@@ -587,7 +607,7 @@ let blocked;
     const p=next.item.profile;
     button.style.setProperty('--accent',p.color);
     const replace=gear.current && (!(next.restock||next.autoStow) || gear.slots[1-gear.index]);
-    button.querySelector('span').textContent=next.story?p.name:next.depot?'弹药补给 · 补满全部装备':next.supply?
+    button.querySelector('span').textContent=(next.story||next.extra)?p.name:next.depot?'弹药补给 · 补满全部装备':next.supply?
       (full?p.name+' · 已满 1/1':'收取 '+p.name+' · '+p.category):
       (replace?'替换为 ':'拾取 ')+p.name+'  '+p.model;
   }
@@ -709,7 +729,7 @@ let blocked;
         const level=Encounter.levels[key],button=document.createElement('button');
         button.style.setProperty('--signal',['#a5e38a','#ffcb54','#ff8d70'][i]);
         button.innerHTML='<kbd>'+(i+1)+'</kbd><strong>'+level.name+'</strong><span>每波 '+
-          level.min+'–'+level.max+' 只　场上限 '+level.cap+' 只</span><b>每 '+level.interval+' 秒</b>';
+          level.min+'–'+level.max+' 只　场上限 '+level.cap+' 只</span><b>积累间隔 '+level.interval+' 秒</b>';
         button.onclick=()=>chooseLevel(key);
         $('levels').append(button);
       });

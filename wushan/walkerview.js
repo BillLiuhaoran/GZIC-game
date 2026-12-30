@@ -1,4 +1,5 @@
-// Five original costumes on one joint layout. All coordinates are in metres,
+// Five wanderer costumes and three specialist silhouettes share one rig.
+// All coordinates are in metres,
 // with +Y forward. The scene owns the depth buffer and its instance array.
 (() => {
   'use strict';
@@ -7,7 +8,7 @@
     layout(location=1) in vec3 color;
     layout(location=2) in float part;
     uniform vec3 eye,forward,right,up,origin;
-    uniform vec4 motion,action,style;
+    uniform vec4 motion,action,style,special;
     out vec3 world,ink;
     out vec2 shade;
     flat out int material;
@@ -29,25 +30,45 @@
       float plant=.04-(cos(phase)<0.?-1.:1.)*swing*.43;
       float bob=.405*cos(plant)+.38*cos(plant-.09)-.781;
       float lean=style.y+sway+.047*swing;
-      material=part<0.?2:part==7.?1:0;
+      // Warn, commit and recover are driven by the encounter's action clock.
+      float warn=special.y, rush=special.z, rest=special.w;
+      float bend=0., raise=0.;
+      bool heavy=special.x==7.;
+      if(special.x==5.){
+        tilt+=-.48*warn+.31*rest;
+        raise=1.08*warn-.3*rest;
+      }else if(special.x==6.){
+        tilt+=.25*warn+.34*rush+.2*rest;
+        bend=.61*warn+.24*rush+.47*rest;
+        raise=-.7*warn+1.39*rush-.61*rest;
+      }else if(heavy){
+        tilt+=.23*warn+.36*rush+.39*rest;
+        bend=.34*warn+.31*rest;
+        raise=.87*warn+.62*rush-.35*rest;
+      }
+      if(bend>0.)bob=.405*cos(plant+bend)+.38*cos(plant-.09-bend)-.781;
+      material=part<0.?2:part>=7.?1:0;
       shade=p.xy;
       if(part<0.){
-        q.xy*=vec2(.45,.34);
+        q.xy*=vec2(.45,.34)*(heavy?1.65:1.);
       }else{
         if(part>=4. && part<7.){
-          float stepAngle=s*swing*.43+.04;
+          float stepAngle=s*swing*.43+.04+bend;
           float lift=max(0.,cos(phase)*s)*stride;
-          float knee=.09+lift*.61;
+          float knee=.09+lift*.61+2.*bend;
           if(part==6.)q.yz=turn(knee-stepAngle)*(q.yz-vec2(0.,.095))+vec2(0.,.095);
           if(part>=5.)q.yz=turn(-knee)*(q.yz-vec2(0.,.475))+vec2(0.,.475);
           q.yz=turn(stepAngle)*(q.yz-vec2(0.,.88))+vec2(0.,.88);
           q.z+=bob;
         }else{
           if(part==2. || part==3.){
-            float reach=style.z+s*style.w-.33*s*swing+sway*1.8;
+            float reach=style.z+s*style.w-.33*s*swing+sway*1.8+raise;
             if(part==3.)q.yz=turn(.31+.3*wind-.07*s)*(q.yz-vec2(0.,1.074))+vec2(0.,1.074);
             q.yz=turn(reach+tilt+.64*wind+.9*strike)*(q.yz-vec2(0.,1.377))+vec2(0.,1.377);
             q.xz=turn(s*(.12+.19*wind))*(q.xz-vec2(.246*s,1.377))+vec2(.246*s,1.377);
+          }else if(part==8. && special.x==5.){
+            vec3 anchor=vec3(s*.18,.02,1.45);
+            q=anchor+(q-anchor)*(1.+warn*(.28+.07*sin(time*27.)));
           }else if(part==1. || part==7.){
             q.xz=turn(lean*.95+sway)*(q.xz-vec2(0.,1.5))+vec2(0.,1.5);
             q.yz=turn(tilt*.55+sin(3.*time)*.04)*(q.yz-vec2(.04,1.5))+vec2(.04,1.5);
@@ -57,6 +78,7 @@
           q.xy=turn(.12*swing)*q.xy;
           q.z+=bob;
         }
+        if(heavy)q*=vec3(1.58,1.5,1.36);
         q.yz=turn(1.53*fall*fall)*q.yz;
         q.z-=.54*pow(fall,7.);
       }
@@ -73,7 +95,7 @@
     in vec2 shade;
     flat in int material;
     uniform vec3 origin,eye;
-    uniform vec4 action;
+    uniform vec4 action,special;
     out vec4 pixel;
     void main(){
       if(material==2){
@@ -87,8 +109,10 @@
       float light=.65+.16*n.z+.44*max(0.,dot(n,normalize(vec3(.81,-.67,.765))));
       vec3 c=ink*light+edge*.1;
       c*=.76+.24*smoothstep(.0,.45,world.z);
-      c+=action.x*vec3(.95,.27,.015)*(.15+edge*.75);
-      if(material==1)c=mix(ink,vec3(1.,.28,.04),smoothstep(.0,.58,action.x));
+      vec3 signalColor=special.x==6.?vec3(.02,.9,1.):special.x==7.?vec3(1.,.09,.03):vec3(.95,.27,.015);
+      c+=action.x*signalColor*(.15+edge*.75);
+      if(material==1)c=mix(ink,signalColor+vec3(.05,.01,.025),smoothstep(.0,.58,action.x));
+      if(special.x>0.)c+=signalColor*special.y*(edge*.88+.12)+(material==1?vec3(.64*special.y):vec3(0.));
       pixel=vec4(mix(c,vec3(1.,.76,.58),.72*action.y),1.);
     }`;
 
@@ -99,11 +123,16 @@
     [0xe5772c,0x3e4c60,0x374353,0x3f3132,0xffdd72],
     [0xa5375b,0x932f4c,0x493952,0x3a2b3d,0xffaa70],
     [0x3069bb,0x407cca,0x304051,0x332b30,0xb2ceff],
-    [0x8654b7,0x7143a3,0x383554,0x402738,0xffbe3c]
+    [0x8654b7,0x7143a3,0x383554,0x402738,0xffbe3c],
+    [0x613d32,0x984c22,0x412e36,0x51322a,0xffb12b],
+    [0x174951,0x25858b,0x1b3541,0x163639,0x46fff1],
+    [0x622631,0x813136,0x372831,0x362830,0xff4736]
   ];
   // Hunch, lateral tilt, arm extension and left/right asymmetry. Cosmetic only.
   const poses=[[.39,.04,.18,.13],[.23,-.08,.61,-.08],[.18,.12,.39,.26],
-               [.28,-.05,.46,-.35],[.22,.035,.31,.21]];
+               [.28,-.05,.46,-.35],[.22,.035,.31,.21],
+               [.17,.02,.36,.06],[.53,-.035,.43,-.12],[.19,0,.29,.09]];
+  const silhouettes={caller:5,leaper:6,heavy:7};
 
   function build(data,look){
     let joint=0;
@@ -134,7 +163,8 @@
     }
     const [coat,sleeve,pants,hair,trim]=fabrics[look];
     const elder=look===0,work=look===1,scarf=look===2,hood=look===3,bag=look===4;
-    const half=work?.235:.206;
+    const caller=look===5,leaper=look===6,heavy=look===7;
+    const half=heavy?.295:work?.235:.206;
     loft(0,0,[[.8,.195,.147],[1.02,.184,.138],[1.35,half,.166],[1.433,.197,.123],[1.47,.102,.104]],coat);
     loft(0,.03,[[1.412,.084,.078],[1.58,.079,.081]],bruise);
     if(elder||scarf){
@@ -174,6 +204,39 @@
       box(-.173,.212,1.035,.274,.044,.094,0xffdc70);
       box(-.173,.236,1.005,.036,.016,.05,dark);
     }
+    if(caller){
+      // Paired resonating sacs swell around the collar before a call.
+      for(const s of [-1,1]){
+        loft(s*.19,.006,[[1.25,.071,.08],[1.45,.154,.14],[1.58,.11,.104]],dark);
+        joint=8;
+        loft(s*.217,.024,[[1.314,.094,.127],[1.477,.16,.162],[1.593,.136,.123],
+          [1.662,.064,.059]],trim);
+        loft(s*.217,.024,[[1.466,.166,.169],[1.5,.162,.166]],0xffeb75);
+        joint=0;
+      }
+      for(let i=0;i<3;i++)box(0,.159,1.338-i*.068,.19-i*.025,.055,.039,trim);
+    }else if(leaper){
+      // Swept fins stay visible from the back and the sides of a crouch.
+      for(const s of [-1,1]){
+        loft(s*.115,-.11,[[1.082,.053,.062],[1.31,.092,.115],[1.64,.008,.013,s*.136,-.25]],sleeve,5);
+        joint=8;
+        loft(s*.145,-.169,[[1.33,.065,.087],[1.69,.006,.009,s*.126,-.236]],trim,5);
+        box(s*.109,.132,1.267,.048,.053,.35,trim,s*.119);
+        joint=0;
+      }
+    }else if(heavy){
+      // Overlapping, asymmetrical ridges give the brute a high slab shoulder.
+      for(const s of [-1,1]){
+        const h=s>0?1.61:1.544;
+        loft(s*.235,-.013,[[1.193,.121,.153],[1.445,.179,.215],[h,.107,.16]],dark,6);
+        loft(s*.235,-.013,[[1.416,.182,.219],[h+.01,.111,.164]],sleeve,6);
+        joint=8;
+        loft(s*.235,-.013,[[1.384,.177,.218],[1.423,.187,.222]],trim,6);
+        box(s*.078,.164,1.228,.038,.043,.302,trim,s*.108);
+        joint=0;
+      }
+      loft(0,0,[[.841,.218,.174],[1.026,.229,.18]],dark);
+    }
     for(const s of [-1,1]){
       const x=s*.108;
       joint=4;
@@ -192,6 +255,8 @@
       loft(arm,0,[[1.103,.081,.085],[1.143,.086,.088]],trim);
       joint=3;
       loft(arm,0,[[.799,.049,.046],[.956,.067,.064],[1.109,.071,.073]],work||hood?skin:sleeve);
+      if(heavy)loft(arm,0,[[.731,.092,.098],[.913,.125,.123],[1.11,.083,.087]],dark,6);
+      if(leaper)box(arm,.028,.675,.072,.06,.279,trim,-s*.068);
       loft(arm,0,[[.802,.054,.054],[.838,.059,.055]],bag||work?trim:bruise);
       box(arm,.007,.765,.096,.075,.11,skin);
       box(arm-.054*s,.023,.761,.038,.043,.076,bruise,s*.019);
@@ -208,7 +273,7 @@
       box(s*.057,.16,1.654,.089,.036,.065,dark,s*.014);
       box(s*.083,.15,1.609,.026,.023,.048,bruise,s*.018);
       joint=7;
-      box(s*.055,.182,1.653,.056,.012,.029,0x96fff2,s*.009);
+      box(s*.055,.182,1.653,.056,.012,.029,look>4?trim:0x96fff2,s*.009);
       joint=1;
     }
     loft(0,.026,[[1.688,.144,.157],[1.767,.137,.145],[1.814,.087,.097]],hair);
@@ -248,7 +313,7 @@
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     const loc={};
-    for(const name of ['eye','forward','right','up','origin','motion','action','style']){
+    for(const name of ['eye','forward','right','up','origin','motion','action','style','special']){
       loc[name]=gl.getUniformLocation(program,name);
     }
     const savedBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING),savedVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
@@ -269,7 +334,7 @@
 
     function draw(eye,dir,actors,lens=21){
       const visible=actors.filter(a=>{
-        const x=a.x-eye[0],y=a.y-eye[1],z=a.z+.9-eye[2];
+        const x=a.x-eye[0],y=a.y-eye[1],z=a.z+(a.kind==='heavy'?1.22:.9)+(a.lift||0)-eye[2];
         return a.fall!==1 && x*dir[0]+y*dir[1]+z*dir[2]>-1.3 && x*x+y*y+z*z<160*160;
       });
       if(!visible.length)return;
@@ -287,8 +352,14 @@
           gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         }
         for(const a of visible){
-          const {x,y,z,look,yaw=0,phase=0,time=0,moving,wind=0,flash=0,fall=0}=a;
-          gl.uniform3f(loc.origin,x,y,z);
+          const {x,y,z,yaw=0,phase=0,time=0,moving,wind=0,flash=0,fall=0}=a;
+          const form=silhouettes[a.kind]||0,look=form||a.look||0;
+          const t=Math.min(1,Math.max(0,a.action||0));
+          const warn=a.state==='warn' && !fall ? .3+.7*t : 0;
+          const rush=a.state==='rush' && !fall ? Math.min(1,.5+4*t,6*(1-t)) : 0;
+          const rest=a.state==='recover' && !fall ? 1-t*t : 0;
+          gl.uniform4f(loc.special,form,warn,rush,rest);
+          gl.uniform3f(loc.origin,x,y,z+(shadow?0:(a.lift||0)*(1-fall)));
           gl.uniform4f(loc.motion,yaw,phase,time,Number(!!moving));
           gl.uniform4f(loc.action,wind,flash,fall,a.strike||0);
           gl.uniform4fv(loc.style,poses[look]);

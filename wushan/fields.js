@@ -19,7 +19,8 @@
       const [x,y,z]=point;
       for(const a of this.wave.actors){
         // Measure to the closest height on the standing body.
-        const dz=Math.max(0,a.z-z,z-a.z-1.81);
+        const base=a.z+(a.lift||0);
+        const dz=Math.max(0,base-z,z-base-(a.kind==='heavy'?2.45:1.81));
         if(a.hp && Math.hypot(a.x-x,a.y-y,dz)<=radius)this.wave.damage(a,damage);
       }
     }

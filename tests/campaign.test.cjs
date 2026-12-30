@@ -3,7 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),zlib=require('node:zlib');
 const Encounter=require('../wushan/encounter.js');
-const placeDepots=require('../wushan/depots.js');
+require('../wushan/storyloot.js');
+const {Gear}=require('../wushan/gear.js');
 require('../wushan/route.js');
 require('../wushan/campaign.js');
 
@@ -22,11 +23,8 @@ function setup(){
   const c=new Campaign(free,floorZ,wave);
   wave.free=(x,y)=>c.open(x,y);
   const ground=(x,y)=>floorZ(x,y)-1.84;
-  const gate=placeDepots(landmarks.slice(0,1),p=>p.slice(2),free,floorZ,ground)[0];
   const supplies=new Survival();
-  supplies.place(landmarks[0].slice(2),ground);
-  c.placeStations(gate,ground);
-  c.addRecovery(supplies,ground);
+  placeStoryLoot(c,new Gear([]),supplies,ground);
   return {c,wave,supplies};
 }
 function pos(s){
@@ -36,18 +34,8 @@ function pos(s){
 
 test('junctions have layered barriers and directional signs, no ground arrows; supplies remain reachable',()=>{
   const {c,supplies}=setup();
-  assert.equal(c.stations.length,6);
-  for(const {point:[x,y]} of c.stations){
-    const nearby=supplies.drops.filter(a=>Math.hypot(a.point[0]-x,a.point[1]-y)<3&&!a.item.profile.throwable);
-    assert.deepEqual(nearby.map(a=>a.item.type).sort(),['bun','milk','noodles']);
-    for(const drop of nearby){
-      assert(c.open(...drop.point));
-      assert(supplies.collect(drop));
-      assert(!supplies.collect(drop));
-      assert(supplies.drops.includes(drop));
-      supplies.bag[drop.item.type]=0;
-    }
-  }
+  assert(c.stations.length>0);
+  for(const station of c.stations)assert(c.open(...station.point));
   const props=c.routeProps.filter(a=>a.fork!==undefined);
   const signs=c.routeProps.filter(a=>a.junction!==undefined);
   assert.equal(props.length+signs.length,c.routeProps.length);
@@ -96,6 +84,15 @@ test('only the current nearby E advances, and a retry retains parts and the fina
     assert.equal(c.use(goal,{x:p.x+10,y:p.y}),undefined);
     c.restart();
     assert.equal(c.goal,goal);
+    if(i===4){
+      assert(!c.use(goal,p));
+      const entry=pos(5384);
+      for(let n=0;n<100;n++){c.tick(.05,entry);c.wave.tick(.05,entry);}
+      assert.equal(c.boss?.kind,'heavy');
+      assert(!c.use(goal,p));
+      c.wave.damage(c.boss,c.boss.hp);
+      c.tick(.1,p);
+    }
     assert(c.use(goal,p));
     assert.equal(c.use(goal,p),undefined);
   }

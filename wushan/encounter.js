@@ -1,7 +1,14 @@
-// All five appearances share the same rules, hit volume and animation clock.
+// The five ordinary outfits share rules. Specials announce a committed action before resolving it.
 (() => {
   'use strict';
   const EYE=1.84, STEP=.36, SPEED=5.6, HEALTH=72;
+  const Pacing=globalThis.Director||require('./director.js');
+  const types={
+    walker:{hp:HEALTH,speed:SPEED},
+    caller:{hp:118,speed:5.2,warn:1.6,range:18,rest:2.2,period:11},
+    leaper:{hp:155,speed:7.6,warn:.9,range:15,rest:1.45,period:3.5,dash:18,duration:.59,hit:14},
+    heavy:{hp:540,speed:4.6,warn:1.5,range:19,rest:2.5,period:4.8,dash:15,duration:1.1,hit:24}
+  };
   const REACH=1.35, REST=.9, GRACE=.6, LOSS=8;
   const NEAR=9, FAR=17, SEPARATION=1.3;
   const clearance=[[.4,0],[-.4,0],[0,.4],[0,-.4],[.29,.29],[.29,-.29],[-.29,.29],[-.29,-.29]];
@@ -10,8 +17,8 @@
   // A common vertical capsule in world space. The caller supplies a unit ray
   // and the distance to the nearest static surface, so walls always win ties.
   function intersect(actor,eye,dir,limit){
-    const radius=.32, low=radius, high=1.81-radius;
-    const [dx,dy,dz]=dir, x=eye[0]-actor.x,y=eye[1]-actor.y,z=eye[2]-actor.z;
+    const radius=actor.kind==='heavy'?.52:.32, low=radius, high=(actor.kind==='heavy'?2.45:1.81)-radius;
+    const [dx,dy,dz]=dir, x=eye[0]-actor.x,y=eye[1]-actor.y,z=eye[2]-actor.z-actor.lift;
     const plane=dx*dx+dy*dy, projection=x*dx+y*dy;
     const disc=projection*projection-plane*(x*x+y*y-radius*radius);
     let distance=limit;
@@ -28,7 +35,7 @@
     }
     if(distance===limit)return null;
     const point=eye.map((n,i)=>n+dir[i]*distance);
-    const height=point[2]-actor.z;
+    const height=point[2]-actor.z-actor.lift;
     const normal=[(point[0]-actor.x)/radius,(point[1]-actor.y)/radius,
       (height-Math.max(low,Math.min(high,height)))/radius];
     return {actor,kind:'walker',distance,point,normal};
@@ -40,19 +47,22 @@
       normal:{name:'普通',min:6,max:9,interval:11,cap:22},
       hard:{name:'困难',min:11,max:16,interval:6,cap:36}
     };
-    constructor(free,floorZ,random=Math.random){
+    constructor(free,floorZ,random=null,seed=Math.floor(Math.random()*4294967296)){
       this.free=free;
       this.floorZ=floorZ;
-      this.random=random;
+      this.seed=seed>>>0;
+      this.source=random;
+      this.yaw=this.pitch=0;
       this.clear();
     }
     clear(){
       this.actors=[];this.grace=0;this.defeated=0;
-      this.active=false;this.level=null;this.number=this.next=this.lastAdded=0;
+      this.active=false;this.level=null;this.number=this.next=0;
+      this.director=null;this.random=this.source||Pacing.seeded(this.seed);
     }
-    add(x,y,look,yaw=Math.PI){
+    add(x,y,look,yaw=Math.PI,kind='walker'){
       this.actors.push({look,x,y,z:this.floorZ(x,y)-EYE,yaw,phase:0,time:0,
-        hp:HEALTH,moving:false,wind:0,strike:0,rest:0,flash:0,fall:0,side:1});
+        kind,hp:types[kind].hp,state:'hunt',action:0,lift:0,wait:0,moving:false,wind:0,strike:0,rest:0,flash:0,fall:0,side:1});
     }
     start(points){
       this.clear();
@@ -64,21 +74,25 @@
       if(!Object.hasOwn(Encounter.levels,level))return false;
       this.clear();
       this.level=level;
-      this.spawn(player);
-      if(!this.actors.length){this.clear();return false;}
+      this.director=new Pacing(this);
+      if(!this.director.begin(player)){this.clear();return false;}
       this.active=true;
-      this.next=Encounter.levels[level].interval;
       return true;
     }
-    spawn(player,requested,allowed,relocate=null){
-      const {min,max,cap}=Encounter.levels[this.level];
-      // Stragglers far outside this encounter should not fill the active cap.
-      if(requested===undefined)this.actors=this.actors.filter(a=>Math.hypot(a.x-player.x,a.y-player.y)<80);
-      // Avoid consecutive identical rolls when the cap and available space allow.
-      const skip=min<max && this.lastAdded>=min && this.lastAdded<=max;
-      let count=min+Math.floor(this.random()*(max-min+1-Number(skip)));
-      if(skip && count>=this.lastAdded)count++;
-      count=relocate?1:Math.min(cap-this.actors.length,requested??count);
+    story(campaign){
+      this.level='normal';
+      this.director=new Pacing(this,campaign);
+    }
+    unseen(player,x,y){
+      // Require the entire spawn volume to be behind the actual view plane.
+      const along=(x-player.x)*Math.sin(this.yaw)+(y-player.y)*Math.cos(this.yaw);
+      const sin=Math.sin(this.pitch),ground=this.floorZ(x,y)-EYE;
+      return along<-.8 && along*Math.cos(this.pitch)+
+        (ground+(sin>0?2.6:0)-(player.eyeZ??player.z))*sin<-.65;
+    }
+    spawn(player,requested,kind){
+      const count=Math.min(Encounter.levels[this.level].cap-this.actors.length,requested);
+      if(count<=0)return 0;
       const phase=this.random()*Math.PI*2,look=Math.floor(this.random()*5);
       let added=0;
       // A golden-angle sweep spreads the candidates even along a narrow path.
@@ -86,20 +100,16 @@
       for(let i=0;i<256&&added<count;i++){
         const az=phase+i*2.39996323, d=NEAR+this.random()*(FAR-NEAR);
         const x=player.x+Math.sin(az)*d,y=player.y+Math.cos(az)*d;
-        if(allowed&&!allowed(x,y))continue;
-        if(!this.free(x,y)||this.actors.some(a=>Math.hypot(a.x-x,a.y-y)<SEPARATION))continue;
+        if(!this.free(x,y)||!this.director.allowed(player,x,y))continue;
+        if(this.actors.some(a=>Math.hypot(a.x-x,a.y-y)<SEPARATION))continue;
         const z=this.floorZ(x,y)-EYE;
-        if(clearance.some(([dx,dy])=>!this.free(x+dx,y+dy)||
-          Math.abs(this.floorZ(x+dx,y+dy)-EYE-z)>STEP))continue;
+        const size=!added&&kind==='heavy'?1.6:1;
+        if(clearance.some(([dx,dy])=>!this.free(x+dx*size,y+dy*size)||
+          Math.abs(this.floorZ(x+dx*size,y+dy*size)-EYE-z)>STEP))continue;
         if(!this.pathFree({x,y,z},player,d))continue;
-        if(relocate){
-          Object.assign(relocate,{x,y,z,yaw:az+Math.PI,moving:false,blockedTime:0,push:null,strike:0});
-        }else this.add(x,y,(look+added)%5,az+Math.PI);
+        this.add(x,y,(look+added)%5,az+Math.PI,added?'walker':kind);
         added++;
       }
-      if(relocate)return added===1;
-      this.lastAdded=added;
-      if(added)this.number++;
       return added;
     }
     get remaining(){return this.actors.reduce((count,a)=>count+Number(a.hp>0),0);}
@@ -116,7 +126,7 @@
       if(!this.actors.includes(a)||!a.hp||!Number.isFinite(amount)||amount<=0)return false;
       a.hp=Math.max(0,a.hp-amount);
       a.flash=1;
-      if(!a.hp){this.defeated++;a.wind=a.strike=0;a.moving=false;}
+      if(!a.hp){this.defeated++;a.wind=a.strike=a.lift=0;a.moving=false;a.state='hunt';}
       return true;
     }
     // Both generation and close contact require a traversable ground segment.
@@ -143,7 +153,7 @@
         const force=(.94-r)*4/r;
         vx+=x*force;vy+=y*force;
       }
-      const heading=Math.atan2(vx,vy),stride=SPEED*dt;
+      const heading=Math.atan2(vx,vy),stride=types[a.kind].speed*dt;
       for(const angle of turns){
         const az=heading+angle*a.side;
         const x=a.x+Math.sin(az)*stride,y=a.y+Math.cos(az)*stride;
@@ -169,7 +179,56 @@
         a.push={x:Math.sin(angle),y:Math.cos(angle),left:.38};
         a.strike=0;
         a.rest=.56;
+        if(a.kind!=='walker')this.recover(a);
       }
+    }
+    recover(a){
+      a.state='recover';a.action=a.lift=0;
+      a.wait=types[a.kind].period;
+    }
+    special(a,step,player,d,guardYaw){
+      const t=types[a.kind];
+      if(a.state==='recover'){
+        a.action=Math.min(1,a.action+step/t.rest);
+        if(a.action>=1){a.state='hunt';a.action=0;}
+        return 0;
+      }
+      if(a.state==='hunt'){
+        a.wait=Math.max(0,a.wait-step);
+        if(a.wait || d>t.range || (d<=2 && a.kind!=='caller') || !this.pathFree(a,player,d))return null;
+        a.state='warn';a.action=0;
+        a.course=a.yaw;
+        this.warn?.(a);
+        return 0;
+      }
+      // Once telegraphed, a rush cannot track a sidestep.
+      a.yaw=a.course;
+      if(a.state==='warn'){
+        a.action=Math.min(1,a.action+step/t.warn);
+        if(a.action>=1){
+          if(a.kind==='caller'){
+            this.director?.call(player);this.recover(a);
+          }else{a.action=0;a.state='rush';}
+        }
+        return 0;
+      }
+      const stride=Math.min(step,t.duration*(1-a.action))*t.dash;
+      const x=a.x+Math.sin(a.course)*stride,y=a.y+Math.cos(a.course)*stride;
+      if(!this.pathFree(a,{x,y},stride)){this.recover(a);return 0;}
+      a.x=x;a.y=y;a.z=this.floorZ(x,y)-EYE;
+      a.moving=true;a.phase+=stride*4.1;
+      a.action=Math.min(1,a.action+step/t.duration);
+      if(a.kind==='leaper')a.lift=.78*Math.sin(Math.PI*a.action);
+      const reach=a.kind==='heavy'?1.5:1.1;
+      const gap=Math.hypot(player.x-x,player.y-y);
+      if(gap<=reach && Math.abs(player.z-EYE-a.z)<1.2 && this.pathFree(a,player,gap)){
+        this.recover(a);
+        if(this.grace>0||(guardYaw!==null && this.inFront(a,player,guardYaw,reach,.34)))return 0;
+        this.grace=GRACE;a.strike=1;
+        return t.hit;
+      }
+      if(a.action>=1)this.recover(a);
+      return 0;
     }
     tick(dt,player,guardYaw=null){
       if(!(dt>0)||!Number.isFinite(dt))return 0;
@@ -201,8 +260,13 @@
           a.rest=Math.max(0,a.rest-step);
           if(a.rest>1e-9)continue;
           if(lure){
+            if(a.state!=='hunt'){a.state='hunt';a.action=a.lift=0;a.wait=1;}
             if(d>.52)this.move(a,step,dx,dy,d);
             continue;
+          }
+          if(a.kind!=='walker'){
+            const cost=this.special(a,step,player,d,guardYaw);
+            if(cost!==null){loss+=cost;continue;}
           }
           if(d>REACH || !this.pathFree(a,player,d)){
             this.move(a,step,dx,dy,d);
@@ -221,15 +285,7 @@
       for(let i=this.actors.length-1;i>=0;i--){
         if(this.actors[i].fall>=1-1e-9)this.actors.splice(i,1);
       }
-      // Keep the timer alive between waves, including after a full clear.
-      if(this.active){
-        this.next-=dt;
-        if(this.next<=1e-9){
-          this.spawn(player);
-          const interval=Encounter.levels[this.level].interval;
-          this.next=Math.abs(this.next)<1e-8?interval:interval+this.next%interval;
-        }
-      }
+      this.director?.tick(dt,player,loss);
       return loss;
     }
   }

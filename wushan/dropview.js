@@ -53,7 +53,7 @@
     }`;
 
   const amber=[1,.66,.035];
-  const storyColors={memo:amber,fuse:[1,.31,.025],coil:[.03,.94,1],terminal:amber,shuttle:amber};
+  const storyColors={memo:amber,record:[.05,1,.93],fuse:[1,.31,.025],coil:[.03,.94,1],terminal:amber,shuttle:amber};
   const colors={signAhead:amber,signBearL:amber,signBearR:amber,signTurnL:amber,signTurnR:amber,
     ...storyColors,
     block:[1,.25,.04],wreck:[1,.23,.05],wall:[1,.62,.08],bags:[1,.72,.14],signal:[.05,1,.83],standard:[.06,1,.88],range:[1,.68,.07],charge:[.72,.27,1],
@@ -114,7 +114,7 @@
     if(Object.hasOwn(storyColors,type)){
       // All five share a weighted foot and a yellow collar with a white light.
       // The interaction point sits at the centre of the object, not its base.
-      const yellow=0xffba22,post=type==='shuttle'||type==='terminal';
+      const yellow=type==='record'?0x13e0c6:0xffba22,post=type==='shuttle'||type==='terminal';
       lathe([[-1.05,.36],[-.97,.36],[-.92,.27]],carbon,0,12);
       lathe([[-.92,.27],[-.88,.25],[-.83,.14],[-.35,.12]],steel,0,12);
       lathe([[-.54,.143],[-.38,.143]],yellow,0,12);
@@ -124,7 +124,14 @@
         slab(0,0,-.264,.8,.54,.032,yellow,0,.08);
         slab(0,0,-.238,.78,.52,.025,ivory,.86,.08);
       }
-      if(type==='memo'){
+      if(type==='record'){
+        slab(0,0,-.003,.6,.31,.455,carbon,0,.05);
+        slab(0,0,.24,.52,.27,.035,0x44fff3,.92);
+        for(const side of [-1,1]){
+          slab(0,.16*side,0,.52,.028,.34,0x043a40);
+          for(let i=-3;i<=3;i++)slab(i*.061,.18*side,0,.029,.02,.07+.18*Math.cos(i*2)**2,0x59fff6,.9);
+        }
+      }else if(type==='memo'){
         // A broken receiver with an insulated handle, speaker grille and
         // folded paper clipped over the controls. Repeat on both faces.
         slab(0,0,-.005,.675,.32,.445,0x31545b,0,.05);

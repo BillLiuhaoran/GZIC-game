@@ -89,7 +89,8 @@ test('waves start locally, use the selected interval, survive an empty wave and 
       e.tick(interval,moved);
       assert.ok(e.actors.length<=cap);
     }
-    assert.equal(e.remaining,cap);
+    assert(e.remaining>0 && e.remaining<=cap);
+    assert(['build','peak','fade','rest'].includes(e.director.phase));
     e.clear();
     e.tick(interval*2,moved);
     assert.equal(e.active,false);

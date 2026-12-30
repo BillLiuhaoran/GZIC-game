@@ -2,9 +2,12 @@
 (() => {
   'use strict';
 
+  // Each warning is a single spatial voice, ending just before the action.
+  const warnings = {caller:1.48, leaper:.81, heavy:1.39};
+
   function synth(ctx, name, type, duration) {
     const rate = 32000, tau = 2 * Math.PI;
-    const mix = new Float32Array(Math.ceil(rate * (name === 'windup' ? duration + .24 : .55)));
+    const mix = new Float32Array(Math.ceil(rate * (name === 'windup' ? duration + .24 : duration ?? .55)));
     // A bright glassy range pulse and a lower, beating charge chord.
     const range = type === 'range', charge = type === 'charge';
     const tuning = range ? 1.38 : charge ? .72 : 1;
@@ -43,6 +46,34 @@
     }
 
     switch (name) {
+      case 'caller':
+        // Three increasingly urgent, beating calls from the resonator.
+        peak = .29;
+        for (const [at,hz] of [[0,340],[.48,430],[.84,540]]) {
+          noise(at,.18,.76,280,1450,.028);
+          tone(at,.19,.55,hz*.68,hz);
+          tone(at,.17,.38,hz*.71,hz+9);
+          tone(at,.13,.14,hz*1.45,hz*2);
+        }
+        break;
+      case 'leaper':
+        // A quick double intake with an upward whistle on the second breath.
+        peak = .32;
+        noise(0,.083,1.1,480,3200,.035);
+        tone(0,.066,.19,425,235);
+        noise(.19,.175,1.6,720,4100,.12);
+        layer(.21,.24,.28,t=>Math.sin(tau*(498*t+680*t*t)),.12);
+        break;
+      case 'heavy':
+        // Uneven footfalls and a low growl with midrange harmonics.
+        peak = .37;
+        noise(0,.55,1,95,960,.14);
+        for (const at of [0,.58,.95]) {
+          tone(at,.15,.85,192,76);
+          tone(at,.11,.38,375,151);
+          noise(at,.089,1.2,190,1840);
+        }
+        break;
       case 'sweep':
         noise(0,.079,.93,180,1880,.045);
         tone(.048,.069,.39,274,62);
@@ -300,7 +331,7 @@
           // Keep the first gesture's cues, but don't replay stale audio after a prompt.
           for (const cue of pending) {
             const age = Math.max(0, Date.now() - cue.at);
-            if (age < 250) play(cue.name, cue.options, cue.name === 'windup' ? age / 1000 : 0);
+            if (age < 250) play(cue.name, cue.options, cue.options.duration ? age / 1000 : 0);
           }
         }, () => { if (waking === pending) waking = null; });
       } catch { waking = null; }
@@ -309,6 +340,7 @@
       if (!ctx?.createBufferSource || !ctx.createBuffer) return;
       const {type, gain = 1, variation = 0, point, duration} = options;
       const priority = name === 'shot' && type === 'range';
+      const warning = Object.hasOwn(warnings, name);
       // A suspended context holds its own clock. Schedule the pulse now so
       // it can sound on its first audio block, even if resume() resolves late.
       if (ctx.state !== 'running' && !(priority && waking)) {
@@ -319,13 +351,16 @@
         return;
       }
       if (active.size >= 12) {
-        if (!priority) return;
-        const oldest = active.values().next().value;
+        if (!priority && !warning) return;
+        // Make room for a warning without cutting off a charged or range cue.
+        const oldest = warning ? [...active].find(v=>!v.protectedCue) : active.values().next().value;
+        if (!oldest) return;
         oldest.stop();
         active.delete(oldest);
       }
       const family = type === 'range' || type === 'charge' ? type : 'standard';
       const voice = ctx.createBufferSource();
+      voice.protectedCue = priority || warning || name === 'windup';
       voice.buffer = clip(family, name, duration);
       voice.playbackRate.value = 1 + variation * (Math.random() * 2 - 1);
       const pan = impactPanner(point), output = pan || bus;
@@ -349,6 +384,12 @@
       const name = kind === 'water' || kind === 'foliage' ? kind : 'solid';
       const meters = Number.isFinite(distance) ? Math.max(0, distance) : 0;
       play(name, {type, gain: .22 + .78 / (1 + meters / 32), variation: .08, point});
+    }
+    function warning(kind, point) {
+      if (!Object.hasOwn(warnings, kind)) return;
+      const meters = validPoint(point) && validPoint(eye) ?
+        Math.hypot(point[0]-eye[0], point[1]-eye[1], point[2]-eye[2]) : 0;
+      play(kind, {point, duration:warnings[kind], gain:.45+.55/(1+meters/18)});
     }
     function chargeStop() {
       if (waking) {
@@ -374,7 +415,7 @@
       waking = charging = null;
     }
     const cue = (name, variation = 0) => type => play(name, {type, variation});
-    return {unlock, stop, listen, hit, chargeStart, chargeStop, action:(name,point)=>play(name,{point,variation:.04}),
+    return {unlock, stop, listen, hit, warning, chargeStart, chargeStop, action:(name,point)=>play(name,{point,variation:.04}),
       shot:type=>play(type==='axe'?'sweep':type==='dual'?'twin':'shot',{type,variation:.035}),
       remove: cue('remove'), insert: cue('insert'), latch: cue('latch'),
       holster: cue('holster'), draw: cue('draw'), empty: () => play('empty')};
