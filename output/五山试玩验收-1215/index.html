@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>华工生存之五山幸存者 · 试玩验收</title>
+<style>
+*{box-sizing:border-box} body{background:#111613;color:#f9f8ea;font:16px/1.65 "Microsoft YaHei UI",sans-serif;margin:0 auto;width:min(1220px,93vw);padding:40px 0 90px}
+small,a{color:#ffce58}small{letter-spacing:2px;font-weight:700} h1{font-size:clamp(28px,4vw,48px);margin:.15em 0 .25em}h2{font-size:21px;margin:0} p{color:#c5d1cb;margin:.4em 0 .65em}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,475px),1fr));gap:19px;margin:18px 0 30px}
+figure{margin:0;background:#1c2420}figure img{width:100%;display:block;aspect-ratio:1.6}
+figcaption{padding:15px 19px}table{border-collapse:collapse;width:100%;margin:18px 0 26px}td,th{text-align:left;vertical-align:top;border-bottom:1px solid #435349;padding:10px}th{white-space:nowrap;color:#aee794}
+details{padding:14px 20px;border:1px solid #4d5d50}summary{color:#ffce58;cursor:pointer}
+</style>
+<small>GZICGAME　 /　 WUSHAN　 /　 2026.12.15</small>
+<h1>华工生存之五山幸存者 · 试玩验收</h1>
+<p>本地 Chrome 实机渲染　·　68 项程序测试通过　·　38 个入口场景通过　·　点击图片可查看原图</p>
+<section><figure><a href="wave.png"><img src="wave.png" alt="01　五种普通丧尸"></a><figcaption><h2>01　五种普通丧尸</h2><p>按 G 从南门开一轮。五种外观共用 72 点生命和相同的移动、预警、接触规则。</p></figcaption></figure>
+<figure><a href="arrival.png"><img src="arrival.png" alt="02　测试投放"></a><figcaption><h2>02　测试投放</h2><p>左侧三件装备，右侧三件补给。点开游戏后按 2 选择空槽，再对准按 E。</p></figcaption></figure>
+<figure><a href="legs.png"><img src="legs.png" alt="03　滑铲与伸腿"></a><figcaption><h2>03　滑铲与伸腿</h2><p>平地入铲峰值 15.875 米/秒，1.25 秒移动 11.143 米。退出后双腿平滑收回。</p></figcaption></figure>
+<figure><a href="walkerbeam.png"><img src="walkerbeam.png" alt="04　蓄满释放"></a><figcaption><h2>04　蓄满释放</h2><p>亮白内芯和紫色轮廓随动画收束。平地后退 0.35 米，贴墙释放时后退 0 米。</p></figcaption></figure>
+<figure><a href="walkerscope.png"><img src="walkerscope.png" alt="05　远距型开镜"></a><figcaption><h2>05　远距型开镜</h2><p>视野 3 倍。满生命游雾客受到一次远距脉冲后剩余 7 点。</p></figcaption></figure>
+<figure><a href="airbeam.png"><img src="airbeam.png" alt="06　打空反馈"></a><figcaption><h2>06　打空反馈</h2><p>蓄满后朝空处释放，光束仍清晰可见，无命中事件或撞击音。</p></figcaption></figure>
+<figure><a href="supply.png"><img src="supply.png" alt="07　补给拾取"></a><figcaption><h2>07　补给拾取</h2><p>地面补给有独立图标和模型，E 收取增加随身数量，装备槽内容保持不变。</p></figcaption></figure>
+<figure><a href="heals.png"><img src="heals.png" alt="08　补给连用"></a><figcaption><h2>08　补给连用</h2><p>受伤至 76 点后按 3、4、5，依次恢复到 80、95、100。加速持续 6 秒。</p></figcaption></figure>
+<figure><a href="contact.png"><img src="contact.png" alt="09　近距离交互"></a><figcaption><h2>09　近距离交互</h2><p>普通丧尸靠近时先抬臂，预警结束后仍处于范围内才扣血。首次扣血 100 → 92。</p></figcaption></figure>
+<figure><a href="fieldmap.png"><img src="fieldmap.png" alt="10　正式投放"></a><figcaption><h2>10　正式投放</h2><p>在地图切换配置时重开。三件装备分别放在雾灯站、回声台、流萤港，未加载试玩补给和试炼。</p></figcaption></figure></section>
+<h2>测试数据</h2>
+<table>
+<tr><th>平地移动</th><td>南门同一条直线，按住 W + Shift 先跑 0.55 秒，以 12.70 米/秒进入，再按住 Ctrl。每 50 毫秒更新一次，按物理子步开始时的速度取峰值。峰值 12.70 → 15.875 米/秒，距离 9.1652 → 11.143 米。步行 8.4、冲刺 12.7、蹲行 2 米/秒。长按不重复。</td></tr>
+<tr><th>发射与切换</th><td>步行、冲刺、滑铲与三种装备的九种组合均通过。常规型持续按住跨越三种状态时，累计发射次数为 3、6、9。双槽各剩 35 和 7 发，Q 切换、E 替换再捡回均保留原值。7.80 米外和未对准时无法拾取。三类 2.4 秒换弹和备用量转移通过。</td></tr>
+<tr><th>远距音频</th><td>首次有效发射、重复单发、开镜、切回和打空共 7 次。允许音频的 Chrome 测试中 7 次都在发射回调中启动音源，音频上下文处于 running。5 次命中，2 次打空，独立命中事件 5 次。最近一次合成波形峰值 0.54，混音总线软限幅 0.95。脚本事件时序无法代表硬件输出延时。</td></tr>
+<tr><th>碰撞与跳跃</th><td>蓄力型提前松手和蓄满未释放均无后退。贴近场景阻挡时后退 0 米，随后可移动。加速状态下百步梯冲刺 15.24 米/秒，第 55 帧起跳成功并落地。正常速度的坡面测试仍通过。</td></tr>
+<tr><th>丧尸试炼</th><td>五种造型同场生成并向玩家移动，预警后接触扣血，击倒会减少剩余数并倒地消失。完整一轮剩余数归零。地图暂停、退出、失败重开通过。失败分支用低生命初值加快测试。</td></tr>
+<tr><th>补给边界</th><td>满血时 3 和 4 不消耗，5 仍能加速。92 点时用 3 保持原值，用 4 最多恢复至 100。用 5 从 92 到 97，再用到 100，刷新持续时间，倍率不叠加。步行 8.40 → 10.08 → 8.40 米/秒，恢复后冲刺 12.70 米/秒。</td></tr>
+</table>
+<details open><summary>测试方式和未确认项</summary>
+<p>原启动脚本打开桌面窗口，临时探针注入键鼠事件，用实时帧时钟复核移动、音源调度、试炼和补给。另从同一页面运行受控帧时钟的自动场景，核对事件、WebGL 错误及截图。交付页面已移除探针。程序测试可用 node --test tests/*.test.cjs 复跑。</p>
+<p>未使用扬声器或耳机实听。原启动器窗口仅模拟按键时音频上下文处于暂停状态，桌面自动化未能获取真实点击。首次游玩请先单击画面。未逐段验证全地图绕障、所有斜坡接缝和触屏操作。</p>
+<a href="results.json">查看 38 组入口检查原始记录</a>　·　<a href="../../四级丧尸系统设计.md">四级丧尸系统设计</a>　·　<a href="../../README.md">按键说明</a></details></html>

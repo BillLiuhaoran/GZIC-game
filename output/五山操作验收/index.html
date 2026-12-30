@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五山校区 · 移动与反馈验收</title>
+<style>
+*{box-sizing:border-box}body{background:#101614;color:#ecf0e6;margin:0;font:16px/1.7 "Microsoft YaHei UI",sans-serif}main{max-width:1260px;margin:auto;padding:4vw 4vw 5em}header{border-top:3px solid #f7c753;padding-top:1.3em}small,h2 b{font:bold 14px/1.3 Consolas,monospace;color:#f7c753;letter-spacing:.11em}h1{font-size:clamp(26px,4vw,46px);margin:.18em 0}h2{display:flex;align-items:center;gap:.65em;font-size:23px;margin:1.8em 0 .25em}h2 b{font-size:18px}p,figcaption{color:#c2cdc6}p{max-width:64em;margin:.3em 0 1em}.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}figure{margin:0;background:#1d2724}img{width:100%;aspect-ratio:1.6;object-fit:contain;display:block;background:#0b100f}a:focus,img:hover{outline:2px solid #f7c753}strong{color:white;display:block;margin-bottom:.22em;font-size:16px}figcaption{padding:.9em 1.2em 1.1em;font-size:14px}footer{margin-top:3em;padding-top:1.5em;border-top:1px solid #40534a;font-size:14px;color:#c2cdc6}footer a{color:#a5e4d2}@media(max-width:730px){.gallery{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><small>WUSHAN　/　2026.12.14　　34 项自动测试通过</small><h1>五山校区 · 移动与反馈验收</h1>
+<p>从「启动校园漫游.cmd」进入正式游戏窗口做实时测试，并在同一入口页面用固定步长测量和截图。点击画面可查看原图。</p></header>
+<h2><b>01</b> 南门平地 · 移动速度</h2>
+<p>从相同起点沿同一方向前进，达到稳速后取一秒位移。步行从 4.2 提至 8.4 米/秒，冲刺保持 12.7 米/秒。百步梯起跳和斜坡碰撞测试通过。</p>
+<div class="gallery"><figure><a href="clean-boot.png"><img src="clean-boot.png" alt="正式入口"></a><figcaption><strong>正式入口</strong>移除临时测试程序后启动，保留五山原场景。</figcaption></figure>
+<figure><a href="glide.png"><img src="glide.png" alt="前冲后按 Ctrl · 0.25 秒"></a><figcaption><strong>前冲后按 Ctrl · 0.25 秒</strong>视线已降至约 1.18 米。满速滑铲约 0.65 秒、4.76 米。长按只触发一次，空中按键不触发，普通蹲行仍为 2 米/秒。</figcaption></figure></div>
+<h2><b>02</b> R 换弹 · 2.400 秒</h2>
+<p>独立窗口中，拆出、插入和卡定音效分别在按键后约 0.39、1.53 和 1.88 秒触发。动作期间尝试再按 R 和发射，未重启或扣弹。弹量在动作结束时从 35 / 144 变为 36 / 143。</p>
+<div class="gallery"><figure><a href="reload-15.png"><img src="reload-15.png" alt="0.75 秒 · 旧弹匣移出"></a><figcaption><strong>0.75 秒 · 旧弹匣移出</strong>旧弹匣亮橙色，右侧可见空槽。</figcaption></figure>
+<figure><a href="reload-22.png"><img src="reload-22.png" alt="1.10 秒 · 空槽"></a><figcaption><strong>1.10 秒 · 空槽</strong>旧弹匣已经移出画面，右下角仍为 35 / 144。</figcaption></figure>
+<figure><a href="reload-31.png"><img src="reload-31.png" alt="1.55 秒 · 新弹匣插入"></a><figcaption><strong>1.55 秒 · 新弹匣插入</strong>青色新弹匣进入画面并开始插入。</figcaption></figure>
+<figure><a href="reload-38.png"><img src="reload-38.png" alt="1.90 秒 · 卡定"></a><figcaption><strong>1.90 秒 · 卡定</strong>卡定后还有复位动作，弹量尚未结算。</figcaption></figure></div>
+<h2><b>03</b> 开火与命中 · 分开验证</h2>
+<p>四次试射均触发一次发射声。前三次分别检测到一个场景交点，撞击声和特效使用相同坐标。朝天空发射时未触发任何撞击声或命中特效。</p>
+<div class="gallery"><figure><a href="road.png"><img src="road.png" alt="硬地"></a><figcaption><strong>硬地</strong>暖色火花和硬表面撞击声。</figcaption></figure>
+<figure><a href="water.png"><img src="water.png" alt="东湖水面"></a><figcaption><strong>东湖水面</strong>水花、扩散的涟漪和水声。</figcaption></figure>
+<figure><a href="foliage.png"><img src="foliage.png" alt="林荫道树叶"></a><figcaption><strong>林荫道树叶</strong>碎叶和植被轻响。</figcaption></figure>
+<figure><a href="sky.png"><img src="sky.png" alt="天空 · 打空"></a><figcaption><strong>天空 · 打空</strong>只有发射反馈，命中事件为零。</figcaption></figure></div>
+<footer>测试使用程序模拟按键和点击，检查了 Web Audio 播放事件与三维声源坐标。未用实体键鼠手测，也未用扬声器或耳机主观试听。首次实时测试中前进输入中断，待窗口稳定后重测通过。<br>五山场景由 Geezer565 制作，采用 CC BY 4.0。地图数据 © OpenStreetMap contributors。<a href="../../wushan/NOTICE.md">来源与署名</a></footer>
+</main></body></html>

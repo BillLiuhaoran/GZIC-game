@@ -1,0 +1,15 @@
+* text=auto
+*.cmd text eol=crlf
+*.ps1 -text
+*.blend binary
+*.zip binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.gif binary
+*.pdf binary
+/upstream/** -text
+/wushan/assets/** -text
+/wushan/assets/campus.js binary linguist-generated=true
+/wushan/assets/town.js binary linguist-generated=true

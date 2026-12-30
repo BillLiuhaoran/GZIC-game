@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const Survival=require('../wushan/survival.js');
 const GroundMotion=require('../wushan/motion.js');
 const {findDrop}=require('../wushan/gear.js');
+const trialTypes=['bun','milk','noodles','lure','flame'];
 
 function stocked(max){
   const s=new Survival(max);
@@ -153,7 +154,7 @@ test('trial supplies refill in place after each use and each slot holds at most 
       assert.ok(s.collect(drop));
       assert.equal(s.collect(findDrop(s.drops,eye,dir,()=>null)),false);
       assert.deepEqual(s.bag,{bun:1,milk:1,noodles:1});
-      assert.equal(s.drops.length,3);
+      assert.deepEqual(s.drops.map(drop=>drop.item.type),trialTypes);
     }
   }
 });
@@ -188,7 +189,7 @@ test('discarding held food leaves a single pickup and preserves the stand',()=>{
   assert.equal(s.bag.bun,0);
   const loose=s.drops.at(-1);
   assert.ok(s.collect(loose));
-  assert.equal(s.drops.length,3);
+  assert.deepEqual(s.drops.map(drop=>drop.item.type),trialTypes);
   assert.equal(s.drops[0],stand);
   s.hurt(50);s.use('bun');
   assert.equal(s.collect(loose),false);

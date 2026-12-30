@@ -15,6 +15,7 @@ const anchor = key => landmarks.find(row => row[0] === key).slice(2,5);
 const ground = (x,y) => floorZ(x,y) - 1.84;
 const layout = name => placeDrops(name,anchor,ground);
 const types = ['standard','range','charge'];
+const trialTypes = [...types,'dual','axe'];
 function setup(type='standard',mode='test') {
   const events=[], shots=[], drops=layout(mode);
   const audio={};
@@ -219,9 +220,9 @@ test('trial stands refill in place and park the old device only when the other s
     assert.equal(gear.slots[1],old);
     assert.equal(old.rounds,old.profile.capacity-1);
     assert.equal(gear.slots.length,2);
-    assert.deepEqual(drops.map(d=>d.item.type),types);
+    assert.deepEqual(drops.map(d=>d.item.type),trialTypes);
     assert.deepEqual(drops.map(d=>d.point),points);
-    assert.equal(new Set([...gear.slots,...drops.map(d=>d.item)]).size,5);
+    assert.equal(new Set([...gear.slots,...drops.map(d=>d.item)]).size,2+trialTypes.length);
     assert.equal(gear.current.rounds,gear.current.profile.capacity);
     gear.current.rounds--;
     assert.equal(stand.item.rounds,stand.item.profile.capacity);
@@ -234,7 +235,7 @@ test('trial pickup into the selected empty slot keeps the other device and all s
   addSecond(gear,'range');
   assert.equal(gear.slots[0],first);
   assert.equal(gear.current.type,'range');
-  assert.deepEqual(drops.map(d=>d.item.type),types);
+  assert.deepEqual(drops.map(d=>d.item.type),trialTypes);
 });
 
 test('field E fills an empty slot, exchanges only the active slot and preserves every object',()=>{
@@ -330,7 +331,7 @@ test('G leaves the other slot intact and E recovers the same object exactly once
   assert.equal(gear.current,current);
   assert.equal(current.rounds,7);
   assert.equal(gear.pickup(loose),false);
-  assert.equal(drops.length,3);
+  assert.equal(drops.length,trialTypes.length);
   assert.ok(gear.reload());
   assert.equal(gear.discard([0,1,.27],true),false);
 });
@@ -358,7 +359,8 @@ test('discard searches past obstructions and fails safely without room',()=>{
 test('test places all types at spawn; field uses three distinct non-spawn areas',()=>{
   for(const name of ['test','field']){
     const drops=layout(name);
-    assert.deepEqual(drops.map(d=>d.item.type).sort(),[...types].sort());
+    const expected=name==='test'?trialTypes:types;
+    assert.deepEqual(drops.map(d=>d.item.type).sort(),[...expected].sort());
     assert.equal(new Set(drops.map(d=>d.area)).size,name==='test'?1:3);
     for(const drop of drops){
       assert.equal(drop.key==='gate',name==='test');

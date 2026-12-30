@@ -1,0 +1,1032 @@
+[
+  {
+    "mode": "qa-extra",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "run": 15.24,
+    "peak": 0.0708,
+    "landed": true,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-bowlcap",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "first": [
+      97,
+      97,
+      5.95,
+      1,
+      1,
+      0
+    ],
+    "second": [
+      100,
+      100,
+      5.95,
+      1,
+      1,
+      0
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-walkerscope",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "hp": 7,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-walkerbeam",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "left": 4,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-audio",
+    "states": [
+      "running",
+      "running",
+      "running",
+      "running",
+      "running",
+      "running",
+      "running"
+    ],
+    "shots": 7,
+    "sources": 7,
+    "pcm": [
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ],
+      [
+        0.54,
+        0.112,
+        0.0938
+      ]
+    ],
+    "impacts": 5,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-compare",
+    "start": [
+      -5,
+      -44.1651,
+      1.84
+    ],
+    "sprint": 12.7,
+    "peak": 15.875,
+    "distance": 11.143,
+    "time": 1.25,
+    "low": 2,
+    "level": true,
+    "resume": 12.7,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-speed",
+    "walk": {
+      "speed": 8.4,
+      "x": -5,
+      "y": -44.9895,
+      "end": -36.5895,
+      "z": 1.84,
+      "pace": "步行"
+    },
+    "run": {
+      "speed": 12.7,
+      "x": -5,
+      "y": -43.5301,
+      "end": -30.8301,
+      "z": 1.84,
+      "pace": "奔跑"
+    },
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-legs",
+    "slide": 1,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-legsout",
+    "slide": 1,
+    "out": 0,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-continuous",
+    "total": [
+      3,
+      6,
+      9
+    ],
+    "rounds": 27,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-move-charge",
+    "shots": [
+      [
+        "步行",
+        4
+      ],
+      [
+        "奔跑",
+        3
+      ],
+      [
+        "滑铲",
+        2
+      ]
+    ],
+    "speeds": [
+      "charge",
+      0,
+      1,
+      1,
+      false,
+      0
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-move-standard",
+    "shots": [
+      [
+        "步行",
+        35
+      ],
+      [
+        "奔跑",
+        34
+      ],
+      [
+        "滑铲",
+        33
+      ]
+    ],
+    "speeds": [
+      "standard",
+      0,
+      0.028,
+      0,
+      false,
+      0
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-move-range",
+    "shots": [
+      [
+        "步行",
+        7
+      ],
+      [
+        "奔跑",
+        6
+      ],
+      [
+        "滑铲",
+        5
+      ]
+    ],
+    "speeds": [
+      "range",
+      0,
+      0.028,
+      0,
+      false,
+      0
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-chord",
+    "success": true,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-use-standard",
+    "hit": [
+      "solid",
+      18
+    ],
+    "before": [
+      "35",
+      "144",
+      "scaleX(0.972222)"
+    ],
+    "after": [
+      "36",
+      "143",
+      "scaleX(1)"
+    ],
+    "cues": [
+      [
+        "remove",
+        0.4,
+        "standard"
+      ],
+      [
+        "insert",
+        1.6,
+        "standard"
+      ],
+      [
+        "latch",
+        1.9,
+        "standard"
+      ]
+    ],
+    "audio": [
+      "shot",
+      "hit",
+      "remove",
+      "insert",
+      "latch",
+      "shot"
+    ],
+    "voices": 6,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-use-range",
+    "hit": [
+      "solid",
+      65
+    ],
+    "before": [
+      "07",
+      "40",
+      "scaleX(0.875)"
+    ],
+    "after": [
+      "08",
+      "39",
+      "scaleX(1)"
+    ],
+    "cues": [
+      [
+        "remove",
+        0.4,
+        "range"
+      ],
+      [
+        "insert",
+        1.6,
+        "range"
+      ],
+      [
+        "latch",
+        1.9,
+        "range"
+      ]
+    ],
+    "audio": [
+      "draw",
+      "shot",
+      "hit",
+      "remove",
+      "insert",
+      "latch",
+      "shot"
+    ],
+    "voices": 7,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-use-charge",
+    "hit": [
+      "solid",
+      145
+    ],
+    "before": [
+      "04",
+      "25",
+      "scaleX(0.8)"
+    ],
+    "after": [
+      "05",
+      "24",
+      "scaleX(1)"
+    ],
+    "cues": [
+      [
+        "remove",
+        0.4,
+        "charge"
+      ],
+      [
+        "insert",
+        1.6,
+        "charge"
+      ],
+      [
+        "latch",
+        1.9,
+        "charge"
+      ]
+    ],
+    "audio": [
+      "draw",
+      "chargeStart",
+      "chargeStop",
+      "chargeStart",
+      "chargeStop",
+      "shot",
+      "hit",
+      "remove",
+      "insert",
+      "latch",
+      "chargeStart",
+      "chargeStop",
+      "shot"
+    ],
+    "voices": 10,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-slots",
+    "before": {
+      "slots": [
+        [
+          "standard",
+          35
+        ],
+        [
+          "range",
+          7
+        ]
+      ],
+      "held": 1,
+      "drops": [
+        [
+          "standard",
+          36
+        ],
+        [
+          "charge",
+          5
+        ]
+      ]
+    },
+    "lower": [
+      "range",
+      0.6836,
+      0,
+      0,
+      false,
+      0
+    ],
+    "raising": [
+      "standard",
+      0.6775,
+      0,
+      0,
+      false,
+      0
+    ],
+    "afterQ": {
+      "slots": [
+        [
+          "standard",
+          35
+        ],
+        [
+          "range",
+          7
+        ]
+      ],
+      "held": 0,
+      "drops": [
+        [
+          "standard",
+          36
+        ],
+        [
+          "charge",
+          5
+        ]
+      ]
+    },
+    "replaced": {
+      "slots": [
+        [
+          "standard",
+          35
+        ],
+        [
+          "charge",
+          5
+        ]
+      ],
+      "held": 1,
+      "drops": [
+        [
+          "standard",
+          36
+        ],
+        [
+          "range",
+          7
+        ]
+      ]
+    },
+    "reclaimed": {
+      "slots": [
+        [
+          "standard",
+          35
+        ],
+        [
+          "range",
+          7
+        ]
+      ],
+      "held": 1,
+      "drops": [
+        [
+          "standard",
+          36
+        ],
+        [
+          "charge",
+          5
+        ]
+      ]
+    },
+    "sounds": [
+      "holster/standard",
+      "draw/range",
+      "holster/range",
+      "draw/standard",
+      "holster/standard",
+      "draw/range",
+      "draw/charge",
+      "draw/range"
+    ],
+    "distance": 7.7997,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-layout",
+    "drops": [
+      [
+        "gate",
+        "standard",
+        [
+          -7.59,
+          -44.5,
+          0.293
+        ]
+      ],
+      [
+        "gate",
+        "range",
+        [
+          -6.33,
+          -44.5,
+          0.293
+        ]
+      ],
+      [
+        "gate",
+        "charge",
+        [
+          -5.07,
+          -44.5,
+          0.293
+        ]
+      ]
+    ],
+    "interactions": 3,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-field",
+    "drops": [
+      [
+        "court",
+        "standard",
+        [
+          4,
+          372,
+          0.265
+        ]
+      ],
+      [
+        "hilltop",
+        "range",
+        [
+          -215.6839,
+          254.4416,
+          16.966
+        ]
+      ],
+      [
+        "field",
+        "charge",
+        [
+          -721.0907,
+          213.4101,
+          0.2802
+        ]
+      ]
+    ],
+    "interactions": 3,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-fieldstart",
+    "modeLink": "?layout=test",
+    "isolated": true,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-feedback",
+    "beams": [
+      true
+    ],
+    "earlyLens": 19.656,
+    "rounds": 4,
+    "hits": 1,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-airbeam",
+    "beams": [
+      false
+    ],
+    "earlyLens": 19.656,
+    "rounds": 4,
+    "hits": 0,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-push",
+    "beams": [
+      true
+    ],
+    "earlyLens": 19.656,
+    "rounds": 4,
+    "hits": 1,
+    "finalLens": 21,
+    "distance": 0.35,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-full",
+    "power": 1,
+    "level": "已蓄满 · 松开发射",
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-aimscope",
+    "zoom": 63,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-arrival",
+    "drops": [
+      [
+        "gate",
+        "standard",
+        [
+          -7.59,
+          -44.5,
+          0.293
+        ]
+      ],
+      [
+        "gate",
+        "range",
+        [
+          -6.33,
+          -44.5,
+          0.293
+        ]
+      ],
+      [
+        "gate",
+        "charge",
+        [
+          -5.07,
+          -44.5,
+          0.293
+        ]
+      ]
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-wave",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "before": [
+      -41.5671,
+      -41.1607,
+      -40.7467,
+      -41.1607,
+      -41.5671
+    ],
+    "after": [
+      -42.9432,
+      -42.6588,
+      -42.2867,
+      -42.6588,
+      -42.9432
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-heals",
+    "collected": [
+      100,
+      100,
+      0,
+      2,
+      2,
+      2
+    ],
+    "full": [
+      100,
+      100,
+      0,
+      2,
+      2,
+      2
+    ],
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "high": [
+      92,
+      92,
+      0,
+      2,
+      2,
+      2
+    ],
+    "cap": [
+      100,
+      100,
+      0,
+      2,
+      1,
+      2
+    ],
+    "low": [
+      76,
+      76,
+      0,
+      2,
+      1,
+      2
+    ],
+    "bun": [
+      80,
+      80,
+      0,
+      1,
+      1,
+      2
+    ],
+    "milk": [
+      95,
+      95,
+      0,
+      1,
+      0,
+      2
+    ],
+    "bowl": [
+      100,
+      100,
+      5.95,
+      1,
+      0,
+      1
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-recover",
+    "collected": [
+      100,
+      100,
+      0,
+      2,
+      2,
+      2
+    ],
+    "full": [
+      100,
+      100,
+      0,
+      2,
+      2,
+      2
+    ],
+    "fast": 10.08,
+    "paused": 5.3833,
+    "nearEnd": [
+      10.08,
+      0.0333
+    ],
+    "base": [
+      8.4,
+      0,
+      true
+    ],
+    "sprint": 12.7,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-finish",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "used": 20,
+    "left": 0,
+    "message": "本轮完成　·　按 G 再来一轮",
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-reset",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "reset": [
+      100,
+      100,
+      0,
+      1,
+      1,
+      1
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-supply",
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-contact",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "before": [
+      -41.5671,
+      -41.1607,
+      -40.7467,
+      -41.1607,
+      -41.5671
+    ],
+    "after": [
+      -42.9432,
+      -42.6588,
+      -42.2867,
+      -42.6588,
+      -42.9432
+    ],
+    "hp": [
+      92,
+      92,
+      0,
+      1,
+      1,
+      1
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-walkerhit",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "hits": [
+      [
+        "walker",
+        [
+          -5,
+          -41.0666666666667,
+          1.0840578378860448
+        ]
+      ],
+      [
+        "walker",
+        [
+          -5,
+          -41.39666666666669,
+          1.115502490847927
+        ]
+      ],
+      [
+        "walker",
+        [
+          -5,
+          -41.726666666666674,
+          1.1469471438098087
+        ]
+      ],
+      [
+        "walker",
+        [
+          -5,
+          -42.05666666666667,
+          1.1783917967716917
+        ]
+      ]
+    ],
+    "hp": 0,
+    "count": 4,
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-warning",
+    "looks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "before": [
+      -41.5671,
+      -41.1607,
+      -40.7467,
+      -41.1607,
+      -41.5671
+    ],
+    "after": [
+      -42.9432,
+      -42.6588,
+      -42.2867,
+      -42.6588,
+      -42.9432
+    ],
+    "warn": [
+      0.0513,
+      0.4615,
+      0.359,
+      0.4615,
+      0.0513
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-fieldmap",
+    "drops": [
+      [
+        "court",
+        "standard",
+        [
+          4,
+          372,
+          0.265
+        ]
+      ],
+      [
+        "hilltop",
+        "range",
+        [
+          -215.6839,
+          254.4416,
+          16.966
+        ]
+      ],
+      [
+        "field",
+        "charge",
+        [
+          -721.0907,
+          213.4101,
+          0.2802
+        ]
+      ]
+    ],
+    "gl": 0,
+    "pass": true
+  },
+  {
+    "mode": "qa-wall",
+    "stop": 0,
+    "free": true,
+    "after": 3.0305,
+    "gl": 0,
+    "pass": true
+  }
+]

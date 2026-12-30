@@ -1,0 +1,24 @@
+.work/
+.godot/
+/builds/
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+node_modules/
+Thumbs.db
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# The Godot prototype ships a lossless ZIP of its large runtime mesh.
+/archive/gzic-godot-v0.1/game/world/gzic.bin
+
+# Original recordings are kept separately from the Git checkout.
+/演示视频/**/*.mp4
+/output/download.png
+/output/exec-*.png
