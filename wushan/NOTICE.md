@@ -8,3 +8,5 @@
 - 原创场景、几何和预览图由 [Geezer565 / 云游华园](https://github.com/Geezer565/scut-campus-walk) 提供，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。从原版离线发布页单独提取五山场景和地图、20 张地面预览图，未重建建筑或重绘场景。五山场景压缩数据 SHA-256 为 `46c1922d8872bb9fbe63c62598e18a57bea95c0426f5e021028b4aa20be46123`。
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。[五山校内及周边数据](https://github.com/Geezer565/scut-campus-walk/tree/v1.0.7/modeling/wushan)。
 - 五山南门碑文轮廓由上游依据 [Liuxingy 的照片](https://commons.wikimedia.org/wiki/File:华南理工大学五山校区南门石碑后文字.jpg) 制作，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 署名。标识、字体、第三方建筑设计等详见[上游来源说明](https://github.com/Geezer565/scut-campus-walk/blob/v1.0.7/SOURCES.md)。
+
+- 终章抵达镜头使用同一离线包的大学城场景及其首站预览图，沿用上述 Geezer565 / 云游华园、CC BY 4.0 署名。由 [pack_town.cjs](../tools/pack_town.cjs) 提取，原场景未改建。接驳广播为原创台词，使用本地 Windows 中文合成语音。

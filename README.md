@@ -82,3 +82,5 @@
 后续以五山校区南门、百步梯、梯顶广场、东湖和十二号楼等原版视角为比对基准。优先检查轮廓、相对位置、道路高差、建筑细部和绿化。任何玩法试验应另存副本，保留当前入口供对照。原模型包含估算和简化，不能替代现场测量。
 
 《云游华园》为 Geezer565 的非官方作品。原创模型采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，上游程序采用 [GPL-3.0-only](https://github.com/Geezer565/scut-campus-walk/blob/v1.0.7/LICENSE)。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，按 ODbL 1.0 提供。实景照片、五山南门碑文的改编内容、校名校徽和其他第三方权利详见[项目授权](https://github.com/Geezer565/scut-campus-walk/blob/v1.0.7/README.md#L113-L119)与[资料及署名](https://github.com/Geezer565/scut-campus-walk/blob/v1.0.7/SOURCES.md)。
+
+登车确认后播放约 10 秒的接驳广播和抵达短片。按空格或 Esc 可以跳过。抵达字幕之后显示本次结算。

@@ -138,17 +138,18 @@
       this.progress=this.checkpoint.s??(this.index?stages[this.index-1].s:0);
       return [...at(this.progress),this.progress?heading(this.progress):0];
     }
+    reachable(drop,player){
+      const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
+      return d<=5.5 && this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d);
+    }
     use(drop,player){
-      if(drop?.extra){
+      if(!drop||!this.reachable(drop,player))return;
+      if(drop.extra){
         if(!this.extras.includes(drop)||drop.index>this.index||drop.read||this.phase==='complete')return;
-        const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
-        if(d>5.5||!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d))return;
         drop.read=true;
         return drop.note;
       }
       if(!this.canUse || this.phase==='complete' || drop!==this.goal)return;
-      const [x,y]=drop.point,d=Math.hypot(x-player.x,y-player.y);
-      if(d>5.5||!this.wave.pathFree({x,y,z:this.floor(x,y)-1.84},player,d))return;
       const note=this.stage.note;
       if(this.index===stages.length-1){
         this.phase='complete';
@@ -290,7 +291,7 @@
       }
       const close=d<15 || stage.s-progress<8;
       const target=close?[x,y]:at(Math.min(stage.s,progress+(this.offRoute?0:12)));
-      return {target,name:stage.name,info:d<=5.5&&this.canUse?'对准亮灯处按 E · '+stage.action:this.phase==='extract'?'末班车已到，去黄灯标柱确认登车':stage.info,
+      return {target,name:stage.name,info:this.canUse&&this.reachable(goal,player)?'对准亮灯处按 E · '+stage.action:this.phase==='extract'?'末班车已到，去黄灯标柱确认登车':stage.info,
         distance:close?d:stage.s-progress+Math.hypot(player.x-at(progress)[0],player.y-at(progress)[1])};
     }
   }

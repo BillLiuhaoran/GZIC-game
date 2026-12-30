@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>大学城校区 · 抵达</title>
+<style>
+html,body,canvas{width:100%;height:100%;margin:0;display:block;overflow:hidden}
+canvas{background:linear-gradient(#799db6,#e0ebee 60%,#899879)}
+</style>
+<canvas id="arrival"></canvas>
+<!-- Separate scene globals keep the second map's terrain out of player physics. -->
+<script src="assets/scene.js"></script>
+<script src="assets/town.js"></script>
+<script>
+'use strict';
+const active=1,air=false,mobile=matchMedia('(pointer:coarse)').matches;
+let blocked;
+(async()=>{
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(townData):Uint8Array.from(atob(townData),c=>c.charCodeAt(0));
+  townData='';
+  const draw=await renderer(document.getElementById('arrival'),bytes,areas[1]);
+  const [x,y,yaw,pitch]=opening;
+  function shot(){
+    const z=1.84,span=32*Math.cos(pitch);
+    draw([x,y,z],[x+Math.sin(yaw)*span,y+Math.cos(yaw)*span,z+32*Math.sin(pitch)],21,false);
+  }
+  shot();
+  window.addEventListener('resize',shot);
+  requestAnimationFrame(()=>parent.postMessage('town-ready','*'));
+})().catch(error=>console.warn('大学城取景载入失败，改用原版首帧预览',error));
+</script>
+</html>

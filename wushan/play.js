@@ -48,6 +48,7 @@ let blocked;
   const pad = $('pad');
   const menu = $('entry-menu');
   const menuPanels = ['home','modes','pause','controls','settings','exit','complete'];
+  let ending=false;
   let menuScreen='home', menuOrigin='home', ready=false, started=false, pendingEntry=false, sensitivity=1;
   function menuNotice(text=''){
     $('entry-notice').textContent=text;
@@ -67,7 +68,7 @@ let blocked;
     menu.hidden=true;document.body.classList.remove('entry-ui-active');menuNotice();
   }
   function pauseGame(){
-    if(!ready||!started||guide.open||difficulty.open||!menu.hidden)return;
+    if(ending||!ready||!started||guide.open||difficulty.open||!menu.hidden)return;
     paused=true;clearInputs();unlock();showMenu('pause');
   }
   function activateGame(){
@@ -132,7 +133,7 @@ let blocked;
   function clearInputs() {
     keys.clear(); dragging = null; resetPad();
     guarding=false;guard=0;swingItem=null;throwAim=null;
-    gear.cancel();audio.stop();
+    gear.cancel();audio.stop();Shuttle.stop();
     pendingHits.length=0; releasePulse=hitFlash=kick=slideAmount=0; trace.hidden=true; slideTap=false;
     firingPointer=null;
     setTouchMode(null);
@@ -157,7 +158,7 @@ let blocked;
     } catch { fallback(); }
   }
   function openMap(){
-    if (!player || !started || guide.open || difficulty.open) return;
+    if (ending || !player || !started || guide.open || difficulty.open) return;
     wasLocked = !mobile && !dragOnly;
     if(!menu.hidden)hideMenu();
     paused = true;
@@ -193,6 +194,7 @@ let blocked;
     focused=undefined;cells();vitals();
     const [x,y]=Campaign.at(0);
     player.reset(x,y);yaw=0;pitch=-.255;
+    Shuttle.broadcast('start');
     message('接驳广播　「最后一班接驳即将……」　信号中断',5200);
   }
   function retryCheckpoint(){
@@ -206,10 +208,16 @@ let blocked;
     message('已回到检查点　·　生命和携带装备弹量已恢复',2100);
   }
   function finishCampaign(){
-    paused=true;clearInputs();unlock();
+    if(ending||campaign?.phase!=='complete')return;
+    ending=true;paused=true;
+    clearInputs();unlock();fields.clear();effects.clear();
     const t=Math.floor(campaign.elapsed);
-    $('result').textContent='末班接驳已发车　·　清除 '+campaign.kills+' 只　·　'+Math.floor(t/60)+' 分 '+t%60+' 秒';
-    showMenu('complete');
+    const read=campaign.extras.filter(e=>e.read).length;
+    $('result').textContent='接驳记录 '+read+' / '+campaign.extras.length+'　·　清除 '+campaign.kills+' 只　·　'+Math.floor(t/60)+' 分 '+t%60+' 秒';
+    Shuttle.depart(draw,dropView,campaign.goal,()=>{
+      showMenu('complete');
+      ending=false;
+    });
   }
   function visit(index){
     if(campaign)return;
@@ -484,7 +492,9 @@ let blocked;
     if(gear.busy||hidden||paused||gear.held||supplies.consuming||guarding||swingItem||throwAim)return null;
     const eye=[player.x,player.y,player.eyeZ],dir=direction();
     const drop=findDrop(groundItems(),eye,dir,()=>sceneTarget(eye,dir));
-    return drop?.story && !campaign.canUse?null:drop;
+    if(drop?.story && !campaign.canUse)return null;
+    if((drop?.story||drop?.extra)&&!campaign.reachable(drop,player))return null;
+    return drop;
   }
   function interact(){
     // A changed target must get its own prompt, never reuse a stale press.
@@ -496,7 +506,10 @@ let blocked;
       if(!note)return;
       focused=undefined;dirty=true;$('interact').hidden=true;
       if(campaign.phase==='complete')finishCampaign();
-      else message(note,6200);
+      else{
+        if(drop.item.type==='terminal')Shuttle.broadcast('stop');
+        message(note,drop.item.type==='terminal'?8800:6200);
+      }
       return;
     }
     if(drop.depot){
@@ -892,7 +905,7 @@ let blocked;
     for (const id of ['sprint','crouch']) {
       $(id).onclick=()=>setTouchMode(touchMode===id ? null : id);
     }
-    $('leap').onpointerdown=()=>player.jump();
+    $('leap').onpointerdown=()=>{if(!paused)player.jump();};
     function steer(e){
       const b=pad.getBoundingClientRect(),a=e.clientX-b.left-b.width/2,c=e.clientY-b.top-b.height/2,r=Math.max(b.width*.32,Math.hypot(a,c));
       padX=a/r;padY=c/r;
