@@ -48,9 +48,9 @@
  <div class="bottom">
   <div id="survivor">
   <div id="supplies" hidden>
-   <button id="bun" disabled><kbd>3</kbd><img src="bun.svg" alt="陶吉吉包"><b>0</b></button>
-   <button id="milk" disabled><kbd>4</kbd><img src="milk.svg" alt="华农学士酸牛奶"><b>0</b></button>
-   <button id="noodles" disabled><kbd>5</kbd><img src="noodles.svg" alt="遇见小面"><b>0</b></button>
+   <button id="bun" disabled><kbd>4</kbd><img src="bun.svg" alt="陶吉吉包"><b>0</b></button>
+   <button id="milk" disabled><kbd>5</kbd><img src="milk.svg" alt="华农学士酸牛奶"><b>0</b></button>
+   <button id="noodles" disabled><kbd>6</kbd><img src="noodles.svg" alt="遇见小面"><b>0</b></button>
    <strong id="haste" hidden></strong>
   </div>
   <section id="player" class="ink">
@@ -65,8 +65,8 @@
   <div class="prompt" id="prompt"><b>Esc / M</b> 暂停菜单 <i></i>对准道具按 <kbd>E</kbd> 拾取 <i></i><kbd>Q</kbd> 切换</div>
   <div id="equipment">
    <div id="belt" hidden aria-label="投掷栏">
-    <button id="lure" disabled><kbd>6</kbd><svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="11"/><path d="M6 15h20M6 21h20M11 8l2-4h6l2 4"/></svg>诱饵弹<b>0</b></button>
-    <button id="flame" disabled><kbd>7</kbd><svg viewBox="0 0 32 32"><path d="M13 10h6v5l5 4v10H8V19l5-4zM9 22h14M16 7q-3-4 4-6"/></svg>燃烧瓶<b>0</b></button>
+    <button id="lure" disabled><kbd>7</kbd><svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="11"/><path d="M6 15h20M6 21h20M11 8l2-4h6l2 4"/></svg>诱饵弹<b>0</b></button>
+    <button id="flame" disabled><kbd>8</kbd><svg viewBox="0 0 32 32"><path d="M13 10h6v5l5 4v10H8V19l5-4zM9 22h14M16 7q-3-4 4-6"/></svg>燃烧瓶<b>0</b></button>
    </div>
    <div id="slots"><button id="slot-1"><kbd>1</kbd><span></span></button><button id="slot-2"><kbd>2</kbd><span></span></button><button id="cycle" title="切换手持">Q</button><button id="discard" title="丢弃手持物品">G 丢弃</button></div>
    <section id="held-food" class="ink" hidden>
@@ -110,7 +110,7 @@
    <aside>
     <span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>按住 <kbd>Ctrl</kbd> 蹲下</span>
     <span><kbd>左键</kbd> 发射</span><span><kbd>R</kbd> 换弹</span><span>前冲按 <kbd>Ctrl</kbd> 滑铲</span><span><kbd>Home</kbd> 回南门</span>
-    <span><kbd>1</kbd> <kbd>2</kbd> 选槽</span><span><kbd>Q</kbd> 切换</span><span><kbd>E</kbd> 交互 / 补给</span><span><kbd>右键</kbd> 格挡 / F 开镜</span>
+    <span><kbd>1</kbd> <kbd>2</kbd> 选槽</span><span><kbd>Q</kbd> 切换</span><span><kbd>E</kbd> 交互 / 补给</span><span><kbd>右键</kbd> 格挡 / 中键开镜</span>
     <span><kbd>Esc</kbd> / <kbd>M</kbd> 暂停菜单</span><span><kbd>V</kbd> 手持显示</span><span><kbd>H</kbd> 纯净视野</span><span><kbd>F11</kbd> 全屏</span>
    </aside>
    <div class="options"><button id="toggle-prop">隐藏手持</button><button id="fullscreen">切换全屏</button><button id="restart">回南门</button></div>
@@ -162,7 +162,7 @@
   </section>
   <section class="entry-panel" id="entry-controls" hidden>
    <h2>操作说明</h2>
-   <dl><dt>WASD / 鼠标</dt><dd>移动 / 转动视角</dd><dt>Shift / 空格</dt><dd>奔跑 / 跳跃</dd><dt>Ctrl</dt><dd>蹲下，冲刺时滑铲</dd><dt>Esc / M</dt><dd>暂停并显示鼠标</dd><dt>E / Q / R</dt><dd>互动、拾取 / 切换 / 换弹</dd><dt>左键 / 右键</dt><dd>攻击或使用 / 按住格挡，抬手推开</dd><dt>F / G</dt><dd>开关瞄具 / 丢弃手持物</dd><dt>3–5</dt><dd>拿补给，左键使用</dd><dt>6 / 7</dt><dd>按住左键瞄准，松开投出，Q 取消</dd><dt>P</dt><dd>自由漫游时开启或结束试炼</dd></dl>
+   <dl><dt>WASD / 鼠标</dt><dd>移动 / 转动视角</dd><dt>Shift / 空格</dt><dd>奔跑 / 跳跃</dd><dt>Ctrl</dt><dd>蹲下，冲刺时滑铲</dd><dt>Esc / M</dt><dd>暂停并显示鼠标</dd><dt>E / Q / R</dt><dd>互动 / 循环装备 / 换弹</dd><dt>左键 / 右键</dt><dd>攻击或使用 / 按住格挡，换弹时也能推开</dd><dt>中键 / G</dt><dd>按下滚轮开关瞄具 / 丢弃手持物</dd><dt>4–6</dt><dd>拿补给，左键使用</dd><dt>7 / 8</dt><dd>按住左键瞄准，松开投出，Q 取消并切换</dd><dt>P</dt><dd>自由漫游时开启或结束试炼</dd></dl>
    <button data-entry-back>返回</button>
   </section>
   <section class="entry-panel" id="entry-settings" hidden>

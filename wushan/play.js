@@ -20,7 +20,19 @@ let blocked;
     seed!==null&&/^\d+$/.test(seed)?Number(seed):undefined);
   document.body.dataset.seed=String(wave.seed);
   const fields=new Fields(wave,audio,free,floorZ);
-  const supplyKeys={Digit3:'bun',Digit4:'milk',Digit5:'noodles',Digit6:'lure',Digit7:'flame'};
+  const supplyKeys={Digit4:'bun',Digit5:'milk',Digit6:'noodles',Digit7:'lure',Digit8:'flame'};
+  const slots=[0,1,...Object.values(supplyKeys)];
+  function nextSlot(){
+    const current=slots.indexOf(supplies.held??gear.index);
+    for(let step=1;step<slots.length;step++){
+      const slot=slots[(current+step)%slots.length];
+      if(typeof slot==='number'){
+        const item=gear.slots[slot];
+        if(item && (item.profile.infinite||item.rounds||item.stock))return slot;
+      }else if(trial && supplies.inventory(slot)[slot])return slot;
+    }
+    return null;
+  }
   let guarding=false,guard=0,side=-1,throwAim=null,swingItem=null;
   const levelKeys=Object.keys(Encounter.levels);
   let depots=[],ground,campaign=null,chosenMode='free';
@@ -374,7 +386,7 @@ let blocked;
     const food=supplies.held,using=supplies.consuming;
     const ammo=food?null:gear.current,p=ammo?.profile;
     const state=[gear.index,gear.slots[0]?.type,gear.slots[1]?.type,ammo?.rounds,ammo?.stock,
-      gear.busy,ammo?.reloading,gear.scoped,propShown,food,using,guarding,!!throwAim].join('/');
+      gear.busy,ammo?.reloading,gear.scoped,propShown,food,using,guarding,!!throwAim,nextSlot()].join('/');
     if(state===hudState)return;
     hudState=state;
     gear.slots.forEach((item,i)=>{
@@ -383,9 +395,9 @@ let blocked;
       slot.style.setProperty('--accent',item?.profile.color||'#fff');
       slot.setAttribute('aria-pressed',String(!food && gear.index===i));
     });
-    $('cycle').disabled=using||(!food && (!gear.slots.every(Boolean)||gear.busy));
+    $('cycle').disabled=using||gear.busy||guarding||(!throwAim && nextSlot()===null);
     $('discard').disabled=using||gear.busy||(!food&&!ammo);
-    $('cycle').title=food?'收起补给':'切换手持';
+    $('cycle').title=throwAim?'取消投掷并切换':'循环切换装备';
     for(const type of Object.values(supplyKeys)){
       $(type).setAttribute('aria-pressed',String(type===food));
     }
@@ -398,8 +410,8 @@ let blocked;
       const item=Survival.items[food];
       $('equipment').style.setProperty('--accent',item.color);
       panel.querySelector('strong').textContent=item.name;
-      panel.querySelector('span').textContent=item.throwable?(using?'已投出':throwAim?'松开投掷 · Q 取消':(mobile?'按住举起':'按住左键举起')+' · Q 收起'):using?(food==='milk'?'饮用中':'食用中'):
-        (mobile?'点按使用':'左键使用')+' · Q 收起';
+      panel.querySelector('span').textContent=item.throwable?(using?'已投出':throwAim?'松开投掷 · Q 取消':(mobile?'按住举起':'按住左键举起')+' · Q 切换'):using?(food==='milk'?'饮用中':'食用中'):
+        (mobile?'点按使用':'左键使用')+' · Q 切换';
       $('use-progress').style.transform='scaleX('+(using?0:1)+')';
     }
     $('scope').hidden=!gear.scoped;
@@ -414,7 +426,7 @@ let blocked;
     $('stock').textContent=String(ammo.stock);
     $('charge').style.transform='scaleX('+ammo.fill+')';
     $('charge').style.background=ammo.fill<=.22?'#ff9b56':'';
-    $('tool-label').textContent=guarding?'正面格挡':p.reach?'左键挥砍':p.automatic?'点按 / 连发':p.zoom?(gear.scoped?'F 退出':'F '+p.zoom+'×'):'按住蓄力';
+    $('tool-label').textContent=guarding?'正面格挡':p.reach?'左键挥砍':p.automatic?'点按 / 连发':p.zoom?(gear.scoped?'中键退出':'中键 '+p.zoom+'×'):'按住蓄力';
     const label=ammo.reloading?'换弹中':gear.swap?'切换中':p.infinite?'':!ammo.stock?'无备用弹':ammo.fill<=.22?'R  换弹':'';
     $('tool-label').hidden=!!label;
     $('reload-label').hidden=!label;
@@ -509,15 +521,26 @@ let blocked;
   }
   function change(index){
     if(hidden||!propShown||paused||gear.busy||supplies.consuming||guarding||swingItem)return;
+    if(index===undefined){
+      index=nextSlot();
+      if(throwAim){
+        // Disarm mouseup before changing the preview, including a one-item belt.
+        throwAim=null;dirty=true;cells();
+      }
+      if(index===null)return;
+      if(typeof index==='string'){holdSupply(index);return;}
+    }
     if(supplies.held){
       throwAim=null;supplies.stow();dirty=true;cells();
-      if(index===undefined||index===gear.index)return;
+      if(index===gear.index)return;
     }
     audio.unlock();
-    if(index===undefined?gear.cycle():gear.select(index)){
+    if(gear.select(index)){
+      firingPointer=null;
+      if(dragging)dragging.fired=true;
       $('prompt').classList.add('invisible');
       dirty=true;cells();
-    }else if(index===undefined)message(trial?'对准另一件装备按 E，原装备会移入空槽':'按 1 或 2 选择空槽，再按 E 拾取');
+    }
   }
   function zoom(){
     if(!guarding && !supplies.held && !hidden && propShown && !paused && gear.toggleScope()){dirty=true;cells();}
@@ -552,8 +575,9 @@ let blocked;
     }
   }
   function raiseGuard(){
-    if(guarding||hidden||!propShown||paused||gear.busy||supplies.consuming||swingItem)return;
+    if(guarding||hidden||!propShown||paused||gear.swap||supplies.consuming||swingItem)return;
     if(supplies.held){throwAim=null;supplies.stow();}
+    // Cancel trigger and scope only. PulseState retains the running reload.
     guarding=true;firingPointer=null;gear.cancel();
     if(dragging)dragging.fired=true;
     audio.unlock();audio.action('guard');
@@ -745,7 +769,7 @@ let blocked;
     const test=layout==='test';
     $('layout-link').href=test?'?layout=field':'?layout=test';
     $('layout-link').textContent=test?'正式投放 · 重开':'测试投放 · 重开';
-    $('layout-info').textContent=test?'P 原地试炼 / 结束　·　G 丢弃　·　E 拾取或在地标补弹　·　3–5 补给 / 6–7 投掷物，按住左键举起，松开投出，Q 收起':
+    $('layout-info').textContent=test?'P 原地试炼 / 结束　·　G 丢弃　·　E 拾取或在地标补弹　·　4–6 补给 / 7–8 投掷物，按住左键举起，松开投出，Q 切换':
       '正式投放 · '+gear.drops.map(d=>d.area+' / '+landmarks.find(p=>p[0]===d.key)[1]).join('　');
     $('map-open').onclick=openMap;
     $('return').onclick=resume;
@@ -774,7 +798,7 @@ let blocked;
         }
         return;
       }
-      const gearKey=['KeyR','KeyQ','KeyE','Digit1','Digit2','KeyF','KeyG'].includes(code) ||
+      const gearKey=['KeyR','KeyQ','KeyE','Digit1','Digit2','KeyG'].includes(code) ||
         (trial && (code==='KeyP'||Object.hasOwn(supplyKeys,code)));
       const crouchAction=gearKey && (keys.has('ControlLeft')||keys.has('ControlRight'));
       if (e.ctrlKey && (guide.open || !(movementKeys.has(code)||crouchAction))) return;
@@ -803,7 +827,6 @@ let blocked;
       if(code==='KeyQ') change();
       if(code==='Digit1'||code==='Digit2') change(code==='Digit1'?0:1);
       if(code==='KeyE')interact();
-      if(code==='KeyF') zoom();
       if(code==='KeyG') discard();
       if(code==='KeyP') toggleWave();
       if(Object.hasOwn(supplyKeys,code))holdSupply(supplyKeys[code]);
@@ -821,11 +844,13 @@ let blocked;
     });
     document.addEventListener('pointerlockerror',entryFailure);
     world.oncontextmenu=e=>e.preventDefault();
+    world.onauxclick=e=>{if(e.button===1)e.preventDefault();};
     // Mouse buttons can overlap. Pointer events alone report only the first
     // button down and last button up, which can swallow a click while guarding.
     world.onmousedown=e=>{
       if(paused || guide.open || e.sourceCapabilities?.firesTouchEvents)return;
-      if(e.button===2)raiseGuard();
+      if(e.button===1){e.preventDefault();zoom();}
+      else if(e.button===2)raiseGuard();
       else if(locked && e.button===0)beginFire({pointerId:'mouse'});
     };
     window.addEventListener('mouseup',e=>{
